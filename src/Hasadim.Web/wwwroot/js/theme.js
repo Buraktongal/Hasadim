@@ -107,3 +107,17 @@ document.addEventListener('click', event => {
     window.addEventListener('resize', refit);
     window.visualViewport?.addEventListener('resize', refit);
 })();
+
+// Telefonda aşağı kaydırırken "İlan ver" düğmesini gizle, yukarı kaydırınca ya da sayfa sonunda göster.
+(() => {
+    let last = window.scrollY, ticking = false;
+    const update = () => {
+        ticking = false;
+        const y = window.scrollY, root = document.documentElement;
+        const atEnd = y + window.innerHeight >= root.scrollHeight - 40;
+        if (y < 120 || atEnd || y < last - 6) root.classList.remove('fab-away');
+        else if (y > last + 6) root.classList.add('fab-away');
+        if (Math.abs(y - last) > 6) last = y;
+    };
+    window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+})();

@@ -664,3 +664,25 @@ footer.site-footer {
     .detail-side > .contact-actions { display: grid; }
 }
 .site-footer .footer-legal li a { color: inherit; text-decoration: none; } .site-footer .footer-legal li a:hover { text-decoration: underline; color: var(--t-green, #1f5e3b); }
+
+/* Kategori çubuğu: Windows'ta oklu kalın kaydırma çubuğu yerine ince bir çizgi; dokunmatik ekranda hiç görünmez.
+   (Chrome'da scrollbar-width verilirse ::-webkit-scrollbar yok sayılır, bu yüzden yalnızca Firefox'a verilir.) */
+.category-bar { scrollbar-width: auto; }
+.category-bar::-webkit-scrollbar { height: 4px; }
+.category-bar::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.category-bar::-webkit-scrollbar-track { background: transparent; }
+.category-bar::-webkit-scrollbar-thumb { background: #c9d6c4; border-radius: 4px; }
+@supports not selector(::-webkit-scrollbar) { .category-bar { scrollbar-width: thin; } }
+@media (pointer: coarse) {
+    .category-bar { scrollbar-width: none; }
+    .category-bar::-webkit-scrollbar { display: none; }
+}
+
+/* Dar ekranda sıralama satırı: "Sırala" tam genişlikte (metin kesilmez), altında "Göster" ve görünüm düğmeleri. */
+@media (max-width: 600px) {
+    .results-toolbar .toolbar-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; width: 100%; align-items: center; }
+    .results-toolbar .toolbar-controls > .sort-bar:first-child { grid-column: 1 / -1; }
+    .results-toolbar .toolbar-controls .sort-bar { flex: 1 1 auto; min-width: 0; }
+    .results-toolbar .toolbar-controls .sort-bar > select,
+    .results-toolbar .toolbar-controls .sort-bar > .ss { flex: 1 1 auto; width: 100%; min-width: 0; }
+}

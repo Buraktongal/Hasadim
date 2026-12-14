@@ -1069,6 +1069,9 @@ html[data-theme="dark"] .page-number {
 html[data-theme="dark"] .site-footer .footer-legal li a:hover {
     color: var(--t-green, #b0e5c8);
 }
+html[data-theme="dark"] .category-bar::-webkit-scrollbar-thumb {
+    background: #323a2f;
+}
 
 /* ---- hesap-merkezi.css ---- */
 html[data-theme="dark"] .notification-bell {
