@@ -230,6 +230,7 @@ class Current : ICurrentUser
 }
 class MemoryRepo : IMarketplaceRepository
 {
+    public Task<bool> Feature(Guid id, int days, CancellationToken ct) => Task.FromResult(true);
     public Dictionary<Guid, Listing> Items = [];
     public Dictionary<Guid, IReadOnlyList<string>> Photos = [];
     public Task<long> RecordView(Guid id, Guid? user, CancellationToken ct) => Task.FromResult(0L);

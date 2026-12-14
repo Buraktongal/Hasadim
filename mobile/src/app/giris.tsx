@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 import { SocialSignIn } from '../components/SocialSignIn';
 import { Button, Card, ErrorBox, Field, H1, Header, Notice, Screen, Segmented, Txt } from '../components/ui';
-import { api, get } from '../lib/api';
+import { api, ApiError, get } from '../lib/api';
 import { type TokenResponse, useApp } from '../lib/app-state';
 
 type Providers = { google: { enabled: boolean; mobile?: boolean }; apple: { enabled: boolean }; phone: { enabled: boolean } };
@@ -22,14 +22,24 @@ export default function SignIn() {
     const [recovery, setRecovery] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [lockEnd, setLockEnd] = useState(0);
+    const [left, setLeft] = useState(0);
     const [info, setInfo] = useState<string | null>(null);
 
     useEffect(() => { get<Providers>('/api/account/providers').then(setProviders).catch(() => undefined); }, []);
     useEffect(() => { if (user) close(); }, [user]);
+    // Hesap geçici olarak kilitliyse kalan süre geri sayılır.
+    useEffect(() => {
+        if (!lockEnd) return;
+        const tick = () => { const s = Math.ceil((lockEnd - Date.now()) / 1000); setLeft(Math.max(0, s)); if (s <= 0) setLockEnd(0); };
+        tick();
+        const timer = setInterval(tick, 1000);
+        return () => clearInterval(timer);
+    }, [lockEnd]);
 
     async function run(fn: () => Promise<void>) {
-        setBusy(true); setError(null);
-        try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : 'Giriş yapılamadı.'); } finally { setBusy(false); }
+        setBusy(true); setError(null); setLockEnd(0);
+        try { await fn(); } catch (e) { if (e instanceof ApiError && e.retryAfter) setLockEnd(Date.now() + e.retryAfter * 1000); else setError(e instanceof Error ? e.message : 'Giriş yapılamadı.'); } finally { setBusy(false); }
     }
     const done = async (r: TokenResponse) => { await signedIn(r); close(); };
 
@@ -76,7 +86,7 @@ export default function SignIn() {
                         {mode === 'email' ? <>
                             <Field label="E-posta" value={email} onChangeText={setEmail} autoComplete="email" textContentType="username" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} maxLength={256} />
                             <Field label="Şifre" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" maxLength={128} onSubmitEditing={login} />
-                            {error ? <ErrorBox message={error} /> : null}
+                            {error ? <ErrorBox message={error} /> : lockEnd && left ? <ErrorBox message={`Çok fazla hatalı deneme yapıldı. ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} sonra tekrar dene veya şifreni yenile.`} /> : null}
                             <Button title="Giriş yap" busy={busy} onPress={login} />
                             <Button title="Şifremi unuttum" kind="plain" onPress={() => router.push('/sifremi-unuttum')} />
                         </> : !challenge ? <>

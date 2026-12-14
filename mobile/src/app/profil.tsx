@@ -10,7 +10,7 @@ import { appendPhoto, pickPhotos } from '../lib/photos';
 import { radius } from '../lib/theme';
 import type { MyProfile, PhotoFrame } from '../lib/types';
 
-const ACTIVITIES: [string, string][] = [['Producer', 'Üretici'], ['Buyer', 'Alıcı'], ['Trader', 'Tüccar'], ['Cooperative', 'Kooperatif'], ['Other', 'Diğer']];
+const ACTIVITIES: [string, string][] = [['Producer', 'Üretici'], ['Buyer', 'Alıcı'], ['Trader', 'Tüccar'], ['Cooperative', 'Kooperatif'], ['Broker', 'Komisyoncu'], ['Carrier', 'Nakliyeci'], ['Other', 'Diğer']];
 
 export default function Profile() {
     const { user, reloadUser, t, colors: c, dark } = useApp();

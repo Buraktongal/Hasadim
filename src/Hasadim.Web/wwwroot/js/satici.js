@@ -10,7 +10,7 @@
     const id = new URLSearchParams(location.search).get('id');
     const catalog = () => window.HasadimCatalog;
     const status = t => { $('#status').textContent = t; };
-    const ACTIVITY = { Producer: 'Üretici', Buyer: 'Alıcı', Trader: 'Tüccar', Cooperative: 'Kooperatif', Other: 'Satıcı' };
+    const ACTIVITY = { Producer: 'Üretici', Buyer: 'Alıcı', Trader: 'Tüccar', Cooperative: 'Kooperatif', Broker: 'Komisyoncu', Carrier: 'Nakliyeci', Other: 'Satıcı' };
     const unitName = u => ({ kg: 'kg', balya: 'balya', m2: 'm²' })[u] || 'kg';
 
     function ago(value) {
@@ -62,6 +62,8 @@
         const badges = $('#spBadges');
         const badge = (text, cls) => badges.append(node('span', text, 'sp-badge ' + (cls || '')));
         badge(ACTIVITY[p.activity] || 'Satıcı', 'sp-badge-role');
+        if (p.verified) badges.append(window.HasadimTrust.verified());
+        if (p.rating) badges.append(window.HasadimTrust.rating(p.rating, p.reviewCount));
         if (p.accountType === 'Business') badge('Kurumsal (beyan)');
         if (p.memberSince && Date.now() - new Date(p.memberSince).getTime() < 30 * 864e5) badge('Yeni üye', 'sp-badge-new');
         if (p.emailVerified) badge('✓ E-posta doğrulandı', 'sp-badge-ok');
@@ -312,6 +314,8 @@
         document.querySelector('.sp-hero').hidden = false;
         document.querySelector('.sp-grid').hidden = false;
         status('');
+        try { const me = await api('/api/account/me'); await window.HasadimTrust.reviews($('#spReviews'), id, me?.isAdmin); }
+        catch (e) { $('#spReviews').textContent = e.message; }
     }
     status('Yükleniyor…');
     const run = load().catch(e => status(e.message));

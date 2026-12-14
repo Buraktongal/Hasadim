@@ -1,0 +1,98 @@
+@charset "UTF-8";
+
+/* Talepler, hal fiyatları, güven rozetleri ve değerlendirme. ticaret.css değişkenlerini kullanır. */
+.trade-page { max-width: 1200px; margin: 0 auto; padding: 8px 16px 40px; }
+.trade-page .tool-head .primary { white-space: nowrap; }
+.trade-page .tool-filters { margin-bottom: 14px; }
+.trade-page [hidden] { display: none !important; }
+#tradeList { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.trade-card { display: grid; gap: 6px; align-content: start; }
+.trade-detail { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.trade-main h1 { margin: 2px 0 8px; font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; }
+.trade-text { white-space: pre-line; overflow-wrap: anywhere; margin: 14px 0 0; }
+.trade-side { display: grid; gap: 14px; }
+.trade-side h2 { margin: 0; font-size: 17px; }
+.trade-bid { display: grid; gap: 10px; }
+.trade-bid label { display: grid; gap: 4px; font-weight: 600; }
+.trade-amount { margin: 8px 0 0; font-weight: 800; color: var(--t-accent-dark); }
+.trade-page a.primary, .center-card a.primary { text-decoration: none; text-align: center; }
+
+.trade-dialog { width: min(620px, calc(100vw - 24px)); border: 0; border-radius: 16px; padding: 20px 22px; background: var(--t-panel); color: var(--t-ink); }
+.trade-dialog form { display: grid; gap: 12px; }
+.trade-dialog label { display: grid; gap: 4px; font-weight: 600; min-width: 0; }
+.trade-dialog .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.trade-dialog [hidden] { display: none !important; }
+.trade-dialog .choice-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.trade-dialog .choice-card { padding: 10px; text-align: center; }
+
+.trust-person { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.trust-person a { color: var(--t-green-2); font-weight: 700; }
+.trust-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.trust-ok { background: #e1eedb; color: #1d4a33; }
+.trust-star { background: #fff6d9; color: #7a5600; }
+.badge.featured { background: #fde9dc; color: #8f3d08; font-weight: 800; }
+
+/* Bildirim, alttaki "İlan ver" düğmesinin üstünde görünür. */
+#toast { bottom: 104px; }
+.star-input { position: relative; border: 0; margin: 0; padding: 0; display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; }
+.star-input legend { font-weight: 600; padding: 0; }
+.star-input input { position: absolute; opacity: 0; pointer-events: none; }
+.offer-dialog .star-input label { display: block; font-size: 32px; line-height: 1; padding: 2px 4px; color: #b9c2b4; cursor: pointer; }
+.offer-dialog .star-input input:checked ~ label, .offer-dialog .star-input label:hover, .offer-dialog .star-input label:hover ~ label { color: #d08a00; }
+.star-input input:focus-visible + label { outline: 3px solid #d9661f66; border-radius: 6px; }
+.review-item { padding: 12px 0; border-bottom: 1px solid var(--t-line); }
+.review-item:last-child { border-bottom: 0; }
+.review-item p { margin: 4px 0; overflow-wrap: anywhere; }
+.review-head { display: flex; justify-content: space-between; gap: 10px; }
+.review-stars { color: #b87900; letter-spacing: 1px; white-space: nowrap; }
+
+.hal-table { width: 100%; border-collapse: collapse; }
+.hal-table th { text-align: left; font-size: 12px; color: var(--t-muted); padding: 10px 12px; border-bottom: 1px solid var(--t-line); }
+.hal-table td { padding: 10px 12px; border-bottom: 1px solid var(--t-line); }
+.hal-table td:not(:first-child), .hal-table th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.hal-table a { color: var(--t-green-2); font-weight: 700; }
+.hal-avg { font-weight: 800; }
+.hal-up { color: #b3261e; font-weight: 700; } .hal-down { color: #1f7a3b; font-weight: 700; }
+.hal-card { padding: 14px; display: grid; gap: 6px; background: var(--t-panel); border: 1px solid var(--t-line); border-radius: var(--t-radius); margin-top: 14px; }
+.hal-card h3, .hal-card p { margin: 0; }
+.hal-card strong { font-size: 18px; color: var(--t-green-2); }
+
+@media (max-width: 800px) {
+    .trade-detail { grid-template-columns: minmax(0, 1fr); }
+    .hal-table thead { display: none; }
+    .hal-table tr { display: grid; grid-template-columns: 1fr 1fr; padding: 10px 12px; border-bottom: 1px solid var(--t-line); }
+    .hal-table td { border: 0; padding: 3px 0; text-align: left !important; }
+    .hal-table td:first-child { grid-column: 1 / -1; }
+    .hal-table td:not(:first-child)::before { content: attr(data-label) ": "; color: var(--t-muted); font-weight: 400; font-size: 12px; }
+}
+@media (max-width: 460px) {
+    .trade-dialog .two { grid-template-columns: minmax(0, 1fr); }
+    .trade-page .segment-tabs { border-radius: 14px; flex-wrap: wrap; overflow: visible; }
+}
+
+:root[data-theme="dark"] .trust-ok { background: #24402f; color: #bfe5cb; }
+:root[data-theme="dark"] .trust-star { background: #423714; color: #f3d68a; }
+:root[data-theme="dark"] .badge.featured { background: #4a2a17; color: #ffc9a3; }
+:root[data-theme="dark"] .hal-up { color: #ff9c92; }
+:root[data-theme="dark"] .hal-down { color: #8fd8a6; }
+:root[data-theme="dark"] .trade-amount { color: #f0935a; }
+:root[data-theme="dark"] .review-stars { color: #f3c65a; }
+:root[data-theme="dark"] .trust-person a, :root[data-theme="dark"] .hal-table a, :root[data-theme="dark"] .hal-card strong { color: #8fd0a3; }
+
+/* Nakliye: ana sayfa şeridi, menü kartı ve güzergâh filtresi */
+#hero[hidden] + .load-strip { display: none; }
+.load-strip { margin: 0 0 18px; padding: 14px 16px; border: 1px solid var(--t-line); border-radius: var(--t-radius); background: var(--t-panel); }
+.load-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.load-head h2 { margin: 0; font-size: 18px; } .load-head p { margin: 2px 0 0; }
+.load-head .actions { display: flex; gap: 8px; margin: 0; }
+.load-head .actions a { text-decoration: none; text-align: center; }
+.load-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 10px; overflow-x: auto; scrollbar-width: thin; }
+.load-list:not(:empty) { margin-top: 12px; padding-bottom: 4px; }
+.load-card { display: grid; gap: 3px; align-content: start; padding: 10px 12px; border: 1px solid var(--t-line); border-radius: 12px; color: var(--t-ink); text-decoration: none; min-width: 0; }
+.load-card:hover { border-color: var(--t-green-2); }
+.load-card strong, .load-card span { overflow-wrap: anywhere; }
+.load-card small { color: var(--t-muted); }
+.load-card .load-price { color: var(--t-accent-dark); font-weight: 800; }
+:root[data-theme="dark"] .load-card .load-price { color: #f0935a; }
+.category-quick .quick-wide { grid-column: 1 / -1; }
+.hal-source { margin: 12px 0; }

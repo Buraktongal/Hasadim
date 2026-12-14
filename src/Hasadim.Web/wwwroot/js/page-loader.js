@@ -29,12 +29,14 @@ const pageScripts = [
     '/js/message-notifications.js',
     '/js/searchable-select.js',
     '/js/hasadim-api.js',
+    '/js/trust.js',
     '/js/offer-dialog.js',
     '/js/saved-search.js',
     '/js/notification-bell.js',
     '/js/menu-settings.js',
     '/js/sticky-side.js',
     '/js/app.js',
+    '/js/yukler.js',
     '/js/camera-capture.js'
 ];
 

@@ -7,13 +7,14 @@ import { Photo } from '../../components/Photo';
 import { FramedImage, PhotoViewer } from '../../components/ProfileMedia';
 import { ProductIcon } from '../../components/ProductIcon';
 import { useShare } from '../../components/ShareSheet';
+import { TrustTags } from '../../components/Trust';
 import { Chevron, Chip, Empty, ErrorBox, goBack, Spinner, toast } from '../../components/ui';
 import { get } from '../../lib/api';
 import { useApp } from '../../lib/app-state';
 import { ACTIVITY, category, seasons } from '../../lib/catalog';
 import { date, monthNames, number, priceText, qtyText, timeAgo, unitLabel } from '../../lib/format';
 import { radius } from '../../lib/theme';
-import type { Listing, PublicProfile } from '../../lib/types';
+import type { Listing, PublicProfile, Review } from '../../lib/types';
 
 // Herkese açık satıcı profili: kapak, fotoğraf, rozetler, iletişim; hazır stok, hasat takvimi,
 // hakkında ve ürüne göre süzülebilen ilanlar (web'deki satıcı sayfasıyla aynı düzen).
@@ -29,6 +30,7 @@ export default function Seller() {
     const valid = /^[0-9a-f-]{36}$/i.test(id ?? '');
     const [p, setP] = useState<PublicProfile | null>(null);
     const [items, setItems] = useState<Listing[] | null>(null);
+    const [reviews, setReviews] = useState<Review[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [filter, setFilter] = useState('');
     const [phoneShown, setPhoneShown] = useState(false);
@@ -44,6 +46,7 @@ export default function Seller() {
             try {
                 const profile = await get<PublicProfile>('/api/profiles/' + id);
                 if (live) setP(profile);
+                get<Review[]>('/api/reviews/' + id).then(r => { if (live) setReviews(r); }).catch(() => undefined);
                 const all: Listing[] = [];
                 for (let page = 1; page <= 4; page++) {
                     const r = await get<Page>(`/api/meyve-ilanlari?ownerId=${id}&pageSize=100&page=${page}`);
@@ -122,6 +125,7 @@ export default function Seller() {
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 <Badge label={t(ACTIVITY[p.activity] ?? 'Satıcı')} tone="green" />
+                <TrustTags verified={p.verified} rating={p.rating} count={p.reviewCount} />
                 {p.accountType === 'Business' ? <Badge label={t('Kurumsal (beyan)')} /> : null}
                 {isNew ? <Badge label={t('Yeni üye')} tone="new" /> : null}
                 {p.emailVerified ? <Badge label={'✓ ' + t('E-posta doğrulandı')} tone="blue" /> : null}
@@ -190,6 +194,18 @@ export default function Seller() {
                 <View style={{ padding: 12, borderRadius: radius.l, backgroundColor: c.panel, borderWidth: 1, borderColor: c.line, gap: 6 }}>
                     <Text style={{ color: c.ink, fontSize: 14.5, lineHeight: 21 }}>{p.about}</Text>
                     <Text style={{ color: c.muted, fontSize: 11.5 }}>{t('E-posta doğrulaması, ürün kalitesi veya ticari kimlik onayı değildir.')}</Text>
+                </View>
+            </> : null}
+            {reviews.length ? <>
+                <Section title="Değerlendirmeler" />
+                <View style={{ padding: 12, borderRadius: radius.l, backgroundColor: c.panel, borderWidth: 1, borderColor: c.line, gap: 10 }}>
+                    {reviews.slice(0, 10).map(r => (
+                        <View key={r.id} style={{ gap: 2 }}>
+                            <Text style={{ color: c.ink, fontWeight: '800', fontSize: 14 }}>{r.authorName}  <Text style={{ color: '#b87900' }} accessibilityLabel={r.stars + ' ' + t('yıldız')}>{'★'.repeat(r.stars) + '☆'.repeat(5 - r.stars)}</Text></Text>
+                            {r.comment ? <Text style={{ color: c.ink, fontSize: 14, lineHeight: 20 }}>{r.comment}</Text> : null}
+                            <Text style={{ color: c.muted, fontSize: 11.5 }}>{date(r.createdAt, lang)}</Text>
+                        </View>
+                    ))}
                 </View>
             </> : null}
             {/* İlanlar ve ürüne göre süzme */}

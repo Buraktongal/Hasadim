@@ -7,10 +7,12 @@ import { AppLock } from '../components/AppLock';
 import { HumanHost } from '../components/HumanHost';
 import { KeyboardBar, Loading, ToastHost, toast } from '../components/ui';
 import { AppProvider, useApp } from '../lib/app-state';
+import { listenPushTaps } from '../lib/push';
 
 function Root() {
     const { ready, colors, dark, notice, setNotice } = useApp();
     useEffect(() => { if (notice) { toast(notice); setNotice(null); } }, [notice, setNotice]);
+    useEffect(() => (ready ? listenPushTaps() : undefined), [ready]);
     const navTheme = {
         ...(dark ? DarkTheme : DefaultTheme),
         colors: { ...(dark ? DarkTheme : DefaultTheme).colors, background: colors.bg, card: colors.panel, text: colors.ink, border: colors.line, primary: colors.green2 }

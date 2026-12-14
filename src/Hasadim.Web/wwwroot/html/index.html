@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="/css/listing-workflow.css">
     <link rel="stylesheet" href="/css/ticaret.css">
     <link rel="stylesheet" href="/css/hesap-merkezi.css">
-    <link rel="stylesheet" href="/css/tema-koyu.css">
+    <link rel="stylesheet" href="/css/tema-koyu.css"><link rel="stylesheet" href="/css/talepler.css">
     <!-- Önce ortak menü yüklenir.
          Diğer uygulama scriptlerini page-loader.js yükler. -->
     <script src="/js/layout.js" defer></script>
@@ -48,6 +48,18 @@
                 <li><strong>Teklif</strong><span>Fiyat ve miktar önerisini doğrudan satıcıya ilet</span></li>
                 <li><strong>81 il</strong><span>İl ve ilçeye göre ürünün yerini bul</span></li>
             </ul>
+        </section>
+
+        <!-- Nakliye: üstteki tanıtımla birlikte gizlenir (css: #hero[hidden] + .load-strip) -->
+        <section class="load-strip" aria-labelledby="loadTitle">
+            <div class="load-head">
+                <div><h2 id="loadTitle">Taşınacak yükler</h2><p class="muted">Kamyonun boş dönmesin; yükünü taşıtacaksan nakliyecilerden teklif al.</p></div>
+                <div class="actions">
+                    <a class="primary" href="/html/talepler.html?tur=nakliye">Yük bul</a>
+                    <a class="secondary" href="/html/talepler.html?tur=nakliye&amp;yeni=1">Yük ilanı ver</a>
+                </div>
+            </div>
+            <div id="loadList" class="load-list"></div>
         </section>
 
         <!-- İlan listesi -->

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#1d4a33">
+    <title>Hal fiyatları — Hasadım</title>
+    <meta name="description" content="Günlük sebze ve meyve hal fiyatları: en düşük, en yüksek ve ortalama toptan fiyatlar.">
+    <script src="/js/theme.js"></script>
+    <script src="/js/yukleme.js"></script>
+    <script src="/js/insan-dogrulama.js"></script>
+    <link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/tema.css"><link rel="stylesheet" href="/css/yukleme.css">
+    <link rel="stylesheet" href="/css/market-header.css"><link rel="stylesheet" href="/css/messages.css"><link rel="stylesheet" href="/css/ticaret.css">
+    <link rel="stylesheet" href="/css/hesap.css"><link rel="stylesheet" href="/css/hesap-merkezi.css">
+    <link rel="stylesheet" href="/css/tema-koyu.css"><link rel="stylesheet" href="/css/talepler.css">
+    <script src="/js/i18n.js" defer></script>
+    <script src="/js/layout.js" defer></script>
+    <script src="/js/footer.js" defer></script>
+    <script src="/js/fruit-icons.js" defer></script>
+    <script src="/js/fruit-varieties.js" defer></script>
+    <script src="/js/product-catalog.js" defer></script>
+    <script src="/js/market-catalog.js" defer></script>
+    <script src="/js/confirm-dialog.js" defer></script>
+    <script src="/js/notification-bell.js" defer></script>
+    <script src="/js/site-header.js" defer></script>
+    <script src="/js/menu-settings.js" defer></script>
+    <script src="/js/hasadim-api.js" defer></script>
+    <script src="/js/hal-fiyatlari.js" defer></script>
+    <script src="/js/navigation.js" defer></script>
+</head>
+<body data-page="prices">
+<div id="siteLayout"></div>
+<main class="trade-page">
+    <header class="tool-head">
+        <div><h1>Hal fiyatları</h1><p>Hallerdeki toptan sebze ve meyve fiyatları. Fiyatını belirlerken veya teklif verirken karşılaştır.</p><p><strong id="halDate"></strong></p></div>
+        <div class="tool-filters"><label>Ürün ara<input id="halSearch" type="search" maxlength="60" placeholder="Ör. domates"></label></div>
+    </header>
+    <nav class="segment-tabs hal-source" aria-label="Fiyat kaynağı">
+        <a href="?" data-source="turkiye">Türkiye geneli</a>
+        <a href="?kaynak=izmir" data-source="izmir">İzmir hali</a>
+    </nav>
+    <p id="centerStatus" role="status" aria-live="polite">Yükleniyor…</p>
+    <section class="map-panel" id="halPanel" hidden>
+        <table class="hal-table">
+            <thead><tr id="halHead"></tr></thead>
+            <tbody id="halRows"></tbody>
+        </table>
+        <p id="halEmpty" class="muted" hidden>Bu aramaya uyan ürün yok.</p>
+    </section>
+    <p class="muted" data-note="turkiye" hidden>Kaynak: <a href="https://www.hal.gov.tr/Sayfalar/FiyatDetaylari.aspx" rel="noopener" target="_blank">T.C. Ticaret Bakanlığı Hal Kayıt Sistemi</a></p>
+    <p class="muted" data-note="turkiye" hidden>Fiyatlar, Türkiye genelinde sisteme bildirilen satışların ortalamasıdır. Aynı çeşidin geleneksel, iyi tarım ve organik satışları işlem hacmine göre birleştirilmiştir.</p>
+    <p class="muted" data-note="izmir" hidden>Kaynak: <a href="https://acikveri.bizizmir.com/" rel="noopener" target="_blank">İzmir Büyükşehir Belediyesi Açık Veri Portalı</a> · <a href="https://creativecommons.org/licenses/by/4.0/deed.tr" rel="noopener license" target="_blank">CC BY 4.0</a></p>
+    <p class="muted">Ürün adları ve birimler sadeleştirilmiştir. Fiyatlar bilgi amaçlıdır; değişim bir önceki bültene göredir.</p>
+</main>
+<div id="siteFooter"></div>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

@@ -72,6 +72,10 @@ builder.Services.AddAuthentication(o =>
 builder.Services.AddAntiforgery(o => { o.HeaderName = "X-CSRF-TOKEN"; o.Cookie.SecurePolicy = CookieSecurePolicy.Always; o.Cookie.SameSite = SameSiteMode.Strict; });
 builder.Services.AddControllers(o => o.Filters.Add<CsrfFilter>());
 builder.Services.Configure<ForwardedHeadersOptions>(o => o.ForwardedHeaders = ForwardedHeaders.XForwardedFor);
+builder.Services.AddHttpClient("expo", c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddHttpClient("hal", c => c.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddHostedService<Hasadim.Api.Hosting.TradeWorker>();
+builder.Services.AddHostedService<Hasadim.Api.Hosting.MarketPriceWorker>();
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = 429;

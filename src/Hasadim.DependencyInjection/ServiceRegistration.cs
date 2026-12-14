@@ -15,6 +15,8 @@ public static class ServiceRegistration
   services.AddScoped<IMarketplaceRepository,MarketplaceRepository>();services.AddScoped<MarketplaceService>();
   services.AddScoped<MessageNotifications>();
   services.AddScoped<IEngagementRepository,EngagementRepository>();services.AddScoped<EngagementService>();
+  services.AddScoped<ITradeRepository,TradeRepository>();services.AddScoped<TradeService>();
+  services.AddScoped<VerificationRepository>();services.AddScoped<MarketPriceRepository>();services.AddScoped<PushRepository>();
   services.AddScoped<AccountDeletion>();services.AddScoped<SessionStore>();services.AddScoped<MobileTokenStore>();
   // Bellek önbelleği sınırlı: çok sayıda farklı IP ile belleği doldurma saldırısı engellenir.
   services.AddMemoryCache(o=>o.SizeLimit=200_000);services.AddSingleton<HumanCheck>();

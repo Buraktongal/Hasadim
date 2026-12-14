@@ -33,6 +33,7 @@
         <button type="button" data-tab="users"><span aria-hidden="true">👥</span>Kullanıcılar</button>
         <button type="button" data-tab="listings"><span aria-hidden="true">🧺</span>İlan onayı <b class="admin-count" data-count="listings" hidden></b></button>
         <button type="button" data-tab="reports"><span aria-hidden="true">🚩</span>Şikâyetler <b class="admin-count" data-count="reports" hidden></b></button>
+        <button type="button" data-tab="verifications"><span aria-hidden="true">✅</span>Belge doğrulama <b class="admin-count" data-count="verifications" hidden></b></button>
         <button type="button" data-tab="audit"><span aria-hidden="true">🧾</span>Denetim kaydı</button>
     </nav>
 
@@ -96,6 +97,13 @@
         <section data-panel="reports" aria-labelledby="rpTitle" hidden>
             <div class="admin-head"><div><p class="eyebrow">Moderasyon</p><h1 id="rpTitle">Açık şikâyetler</h1></div><button type="button" class="secondary" data-refresh>Yenile</button></div>
             <div class="admin-list" id="rpList"></div>
+        </section>
+
+        <!-- Belge doğrulama -->
+        <section data-panel="verifications" aria-labelledby="vrTitle" hidden>
+            <div class="admin-head"><div><p class="eyebrow">Vergi levhası ve ÇKS</p><h1 id="vrTitle">Bekleyen belgeler</h1></div><button type="button" class="secondary" data-refresh>Yenile</button></div>
+            <p class="muted">Belgedeki ad, hesaptaki ad veya firma adıyla aynı olmalı. Karar verilince belge silinir.</p>
+            <div class="admin-list" id="vrList"></div>
         </section>
 
         <!-- Denetim kaydı -->

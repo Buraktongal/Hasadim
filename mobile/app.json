@@ -94,7 +94,8 @@
       "expo-apple-authentication",
       "expo-image",
       "expo-localization",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": false

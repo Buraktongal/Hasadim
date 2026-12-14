@@ -7,6 +7,7 @@ import { discount, isLand, isRent, money, priceText, qtyText, shortDate, unitLab
 import type { Listing } from '../lib/types';
 import { Icon } from './Icon';
 import { Photo } from './Photo';
+import { TrustTags } from './Trust';
 import { Tag } from './ui';
 
 export const ListingCard = memo(function ListingCard({ item, onFavorite }: { item: Listing; onFavorite?: (x: Listing) => void }) {
@@ -42,6 +43,10 @@ export const ListingCard = memo(function ListingCard({ item, onFavorite }: { ite
                     <Text style={{ color: c.muted, fontSize: 12.5, flex: 1 }} numberOfLines={1}>{item.il} / {item.ilce}</Text>
                     <Text style={{ color: c.muted, fontSize: 12 }}>{shortDate(item.publishedAt ?? item.olusturulmaTarihi)}</Text>
                 </View>
+                {item.featured || item.ownerVerified || item.ownerRating ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
+                    {item.featured ? <Tag tone="accent" label="Öne çıkan" /> : null}
+                    <TrustTags verified={item.ownerVerified} rating={item.ownerRating} />
+                </View> : null}
                 {item.isMine && item.statusText && item.status !== 4 ? <Tag tone="accent" label={item.statusText} /> : null}
             </View>
         </Pressable>

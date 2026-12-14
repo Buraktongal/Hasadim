@@ -104,10 +104,10 @@ export default function Market() {
             ) : null}
 
             {!filters.kategori && !filters.q ? (
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                    {([['map', 'Harita', 'İllere göre ilanlar', '/harita'], ['calendar', 'Ürün takvimi', 'Hangi ay ne hasat edilir', '/urun-takvimi']] as const).map(([icon, label, sub, href]) => (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                    {([['truck', 'Nakliye', 'Yük bul veya yükünü taşıt', '/talepler?tur=nakliye'], ['list', 'Talepler', 'Alım talebi, artırma', '/talepler'], ['info', 'Hal fiyatları', 'Günlük toptan fiyat', '/hal-fiyatlari'], ['map', 'Harita', 'İllere göre ilanlar', '/harita'], ['calendar', 'Ürün takvimi', 'Hangi ay ne hasat edilir', '/urun-takvimi']] as const).map(([icon, label, sub, href]) => (
                         <Pressable key={href} onPress={() => router.push(href)} accessibilityRole="button"
-                            style={({ pressed }) => ({ flex: 1, flexDirection: 'row', gap: 10, alignItems: 'center', padding: 12, borderRadius: radius.m, backgroundColor: pressed ? c.greenSoft : c.panel, borderWidth: 1, borderColor: c.line })}>
+                            style={({ pressed }) => ({ flexGrow: 1, flexBasis: icon === 'truck' ? '100%' : '45%', flexDirection: 'row', gap: 10, alignItems: 'center', padding: 12, borderRadius: radius.m, backgroundColor: pressed ? c.greenSoft : c.panel, borderWidth: 1, borderColor: c.line })}>
                             <Icon name={icon} color={c.green2} size={22} />
                             <View style={{ flex: 1 }}>
                                 <Text style={{ color: c.ink, fontWeight: '800' }}>{t(label)}</Text>

@@ -70,14 +70,20 @@ window.MarketCatalog = (() => {
             bar.append(link);
         }
         const tools = node('span', undefined, 'category-tools');
-        for (const [href, text, page] of [['/html/harita.html', 'Harita', 'map'], ['/html/urun-takvimi.html', 'Ürün takvimi', 'calendar']]) {
+        for (const [href, text, page] of [['/html/talepler.html?tur=nakliye', 'Nakliye', 'freight'], ['/html/talepler.html', 'Talepler', 'trades'], ['/html/hal-fiyatlari.html', 'Hal fiyatları', 'prices'], ['/html/harita.html', 'Harita', 'map'], ['/html/urun-takvimi.html', 'Ürün takvimi', 'calendar']]) {
             const link = node('a', text, 'category-link category-tool');
             link.href = href;
-            if (document.body?.dataset?.page === page) link.setAttribute('aria-current', 'page');
+            if (toolPage() === page) link.setAttribute('aria-current', 'page');
             tools.append(link);
         }
         bar.append(tools);
         renderQuick(bar);
+    }
+
+    // Nakliye, talepler sayfasının bir bölümüdür ama menüde ayrı durur.
+    function toolPage() {
+        const page = document.body?.dataset?.page;
+        return page === 'trades' && typeof location !== 'undefined' && new URLSearchParams(location.search).get('tur') === 'nakliye' ? 'freight' : page;
     }
 
     // Mobilde Harita ve Ürün takvimi, kaydırılan kategori çubuğunda kaybolmasın
@@ -101,12 +107,16 @@ window.MarketCatalog = (() => {
             return s;
         };
         for (const [href, title, text, page, d] of [
+            ['/html/talepler.html?tur=nakliye', 'Nakliye', 'Yük bul veya yükünü taşıt', 'freight', 'M2 6h12v10H2zM14 10h4l4 3v3h-8zM6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],
+            ['/html/talepler.html', 'Talepler', 'Alım talebi, artırma', 'trades', 'M4 7h12l-3-3M20 17H8l3 3'],
+            ['/html/hal-fiyatlari.html', 'Hal fiyatları', 'Günlük toptan fiyat', 'prices', 'M4 19V5M4 19h16M8 15l4-4 3 3 5-6'],
             ['/html/harita.html', 'Harita', 'İllere göre ilanlar', 'map', 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14'],
             ['/html/urun-takvimi.html', 'Ürün takvimi', 'Hangi ay ne hasat edilir', 'calendar', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h2M12 14h2M8 17h2']
         ]) {
             const a = node('a', undefined, 'quick-card');
             a.href = href;
-            if (document.body?.dataset?.page === page) a.setAttribute('aria-current', 'page');
+            if (page === 'freight') a.classList.add('quick-wide');
+            if (toolPage() === page) a.setAttribute('aria-current', 'page');
             const label = node('span', undefined, 'quick-text');
             label.append(node('strong', title), node('small', text));
             a.append(svg(d), label);

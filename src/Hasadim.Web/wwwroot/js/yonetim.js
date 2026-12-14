@@ -19,9 +19,11 @@
         'user-suspend': 'Kullanıcıyı askıya aldı', 'user-unsuspend': 'Askıyı kaldırdı', 'user-end-sessions': 'Oturumları kapattı',
         'admin-grant': 'Yönetici yetkisi verdi', 'admin-revoke': 'Yönetici yetkisini kaldırdı', 'feedback-update': 'Geri bildirimi güncelledi',
         'listing-approve': 'İlanı onayladı', 'listing-request-changes': 'İlana düzeltme istedi', 'listing-hide': 'İlanı gizledi',
-        'listing-show': 'İlanı tekrar gösterdi', 'report-resolve': 'Şikâyeti kapattı'
+        'listing-show': 'İlanı tekrar gösterdi', 'report-resolve': 'Şikâyeti kapattı',
+        'verification-view': 'Belgeyi görüntüledi', 'verification-approve': 'Belgeyi onayladı', 'verification-reject': 'Belgeyi reddetti', 'verification-revoke': 'Doğrulanmış rozetini kaldırdı',
+        'listing-feature': 'İlanı öne çıkardı', 'listing-unfeature': 'Öne çıkarmayı kaldırdı', 'trade-hide': 'Talebi gizledi', 'trade-show': 'Talebi tekrar gösterdi', 'review-hide': 'Yorumu gizledi'
     };
-    const fmt = (v, withTime = true) => v ? new Intl.DateTimeFormat('tr-TR', withTime ? { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Istanbul' } : { dateStyle: 'medium', timeZone: 'Europe/Istanbul' }).format(new Date(v)) : '—';
+    const fmt = (v, withTime = true) => v ? new Intl.DateTimeFormat('tr-TR', withTime ? { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Istanbul' } : { dateStyle: 'medium', timeZone: 'Europe/Istanbul' }).format(new Date(typeof v === 'string' && /T[\d:.]+$/.test(v) ? v + 'Z' : v)) : '—';
     const num = v => new Intl.NumberFormat('tr-TR').format(v ?? 0);
 
     function toast(text) {
@@ -262,6 +264,9 @@
             if (data.openSessions > 0) actions.append(btn('Tüm oturumları kapat', 'secondary', async () => {
                 if (await HasadimConfirm('Kullanıcı web ve mobilde yeniden giriş yapmak zorunda kalır.', { title: 'Oturumlar kapatılsın mı?', okText: 'Kapat', danger: true })) await run(`/api/admin/users/${id}/end-sessions`);
             }));
+            actions.append(btn('Doğrulanmış rozetini kaldır', 'secondary', async () => {
+                if (await HasadimConfirm('Üyenin belge onayı geçersiz olur; tekrar belge yüklemesi gerekir.', { title: 'Rozet kaldırılsın mı?', okText: 'Kaldır', danger: true })) await run(`/api/admin/users/${id}/unverify`);
+            }));
             if (!u.suspendReason) actions.append(btn(u.isAdmin ? 'Yönetici yetkisini kaldır' : 'Yönetici yap', 'secondary', async () => {
                 const msg = u.isAdmin ? 'Bu kullanıcı yönetim paneline erişemeyecek.' : 'Bu kullanıcı tüm yönetim işlemlerini yapabilecek. Yalnızca güvendiğin kişilere ver.';
                 if (await HasadimConfirm(msg, { title: u.isAdmin ? 'Yetki kaldırılsın mı?' : 'Yönetici yetkisi verilsin mi?', okText: 'Onayla', danger: !u.isAdmin })) await run(`/api/admin/users/${id}/admin?on=${!u.isAdmin}`);
@@ -325,6 +330,53 @@
                         try { const x = await api(`/api/admin/reports/${r.id}/resolve`, 'POST'); toast(x.mesaj); await loaders.reports(); } catch (e) { toast(e.message); }
                     }));
                 card.append(head, node('p', r.reason, 'admin-row-body'), acts);
+                return card;
+            }));
+        } catch (e) { failed(list, e); }
+    };
+
+    // ---------- Belge doğrulama ----------
+    async function openDocument(id, retried = false) {
+        const r = await fetch(`/api/admin/verifications/${id}/file`);
+        if (!r.ok) {
+            const e = await r.json().catch(() => null);
+            if (e?.code === 'step_up_required' && !retried) { if (await askPassword()) return openDocument(id, true); return null; }
+            throw Error(e?.mesaj || 'Belge açılamadı.');
+        }
+        return URL.createObjectURL(await r.blob());
+    }
+    loaders.verifications = async () => {
+        const list = $('#vrList');
+        try {
+            const data = await api('/api/admin/verifications');
+            setCount('verifications', data.length);
+            if (!data.length) return empty(list, 'Bekleyen belge yok.');
+            list.replaceChildren(...data.map(v => {
+                const card = node('article', undefined, 'admin-row static');
+                const head = node('div', undefined, 'admin-row-head');
+                head.append(node('strong', v.displayName + (v.businessName ? ' · ' + v.businessName : '')), node('span', v.kind === 'CKS' ? 'ÇKS belgesi' : 'Vergi levhası', 'status-pill status-new'));
+                const view = node('div');
+                const decide = (approve, note) => async () => {
+                    let reason = null;
+                    if (!approve) {
+                        reason = await HasadimPrompt('Üye bu gerekçeyi bildiriminde görür.', { title: 'Ret gerekçesi', okText: 'Reddet', maxLength: 300 });
+                        if (!reason?.trim()) return;
+                    } else if (!await HasadimConfirm(v.displayName + ' “Doğrulanmış” rozeti alacak.', { title: 'Belge onaylansın mı?', okText: 'Onayla' })) return;
+                    try { const r = await sensitive(`/api/admin/verifications/${v.id}/decide`, { approve, note: reason?.trim() || null }); toast(r.mesaj); await loaders.verifications(); }
+                    catch (e) { if (!e.cancelled) toast(e.message); }
+                };
+                const approve = btn('Onayla', 'primary', decide(true));
+                approve.disabled = true; // Belgeyi açmadan onaylanamaz.
+                const acts = node('div', undefined, 'admin-actions-inline');
+                acts.append(btn('Belgeyi aç', 'secondary', async () => {
+                    try {
+                        const url = await openDocument(v.id);
+                        if (!url) return;
+                        const img = node('img'); img.src = url; img.alt = 'Yüklenen belge'; img.style.maxWidth = '100%'; img.onload = () => URL.revokeObjectURL(url);
+                        view.replaceChildren(img); approve.disabled = false;
+                    } catch (e) { toast(e.message); }
+                }), approve, btn('Reddet', 'danger', decide(false)));
+                card.append(head, node('p', fmt(v.createdAt), 'admin-row-body'), view, acts);
                 return card;
             }));
         } catch (e) { failed(list, e); }

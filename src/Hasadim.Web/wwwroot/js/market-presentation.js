@@ -78,9 +78,11 @@ window.MarketPresentation = (() => {
         identity.append(node('p', [p.businessName, p.city, p.district].filter(Boolean).join(' · ') || 'Konum belirtilmedi', 'muted'));
         header.append(avatar, identity);
         const badges = node('div', undefined, 'seller-badges');
-        const activities = { Producer: 'Üretici', Buyer: 'Alıcı', Trader: 'Tüccar', Cooperative: 'Kooperatif', Other: 'Diğer' };
+        const activities = { Producer: 'Üretici', Buyer: 'Alıcı', Trader: 'Tüccar', Cooperative: 'Kooperatif', Broker: 'Komisyoncu', Carrier: 'Nakliyeci', Other: 'Diğer' };
         badges.append(node('span', activities[p.activity] || 'Satıcı'), node('span', p.accountType === 'Business' ? 'Kurumsal · Kullanıcı beyanı' : 'Bireysel hesap'));
         badges.append(node('span', p.emailVerified ? 'E-posta doğrulandı' : 'E-posta doğrulanmadı', p.emailVerified ? 'email-confirmed' : ''));
+        if (p.verified && window.HasadimTrust) badges.append(window.HasadimTrust.verified());
+        if (p.rating && window.HasadimTrust) badges.append(window.HasadimTrust.rating(p.rating, p.reviewCount));
         const stats = node('dl', undefined, 'harvest-facts');
         for (const [label, value] of [['Yayındaki ilan', Number.isInteger(p.activeListingCount) ? number(p.activeListingCount) : 'Belirtilmedi'], ['Üyelik tarihi', date(p.memberSince)]]) {
             const item = node('div'); item.append(node('dt', label), node('dd', value)); stats.append(item);
@@ -88,7 +90,7 @@ window.MarketPresentation = (() => {
         const about = node('p', p.about || 'Satıcı henüz tanıtım bilgisi eklememiş.', 'seller-about');
         if (p.about) about.setAttribute('translate', 'no');
         root.append(header, badges, stats, about);
-        root.append(node('small', 'E-posta doğrulaması, ürün kalitesi veya ticari kimlik onayı değildir.', 'muted'));
+        root.append(node('small', p.verified ? 'Doğrulanmış rozeti belge kontrolünü gösterir; ürün kalitesini garanti etmez.' : 'E-posta doğrulaması, ürün kalitesi veya ticari kimlik onayı değildir.', 'muted'));
         if (full && p.phone) {
             root.append(contact(p.phone, { message: 'Merhaba, Hasadım\'daki satıcı profilinizi gördüm.' }));
         } else if (full) root.append(node('p', 'Telefon gizli veya görüntülemek için giriş yapmalısın.', 'muted'));

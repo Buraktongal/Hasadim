@@ -34,7 +34,7 @@
     };
 
     // ---- Tekliflerim ----
-    const offerStates = ['Yanıt bekliyor', 'Kabul edildi', 'Reddedildi', 'Geri çekildi'];
+    const offerStates = ['Yanıt bekliyor', 'Kabul edildi', 'Reddedildi', 'Geri çekildi', 'Karşı teklif'];
     async function offers() {
         const box = new URLSearchParams(location.search).get('kutu') === 'giden' ? 'giden' : 'gelen';
         for (const tab of document.querySelectorAll('[data-box]')) {
@@ -75,6 +75,7 @@
         const add = (label, value, cls) => { const d = node('div', undefined, cls); d.append(node('dt', label), node('dd', value)); facts.append(d); };
         add('Teklif', money(o.amount, land ? 0 : 2) + (land ? '' : ' / ' + u), 'offer-amount');
         add('İlan fiyatı', money(o.listingPrice, land ? 0 : 2) + (land ? '' : ' / ' + u));
+        if (o.counterAmount && o.status === 4) add('Karşı teklif', money(o.counterAmount, land ? 0 : 2) + (land ? '' : ' / ' + u), 'offer-amount');
         if (o.quantity) { add('Miktar', number(o.quantity) + ' ' + u); add('Toplam', money(o.amount * o.quantity)); }
         const diff = o.listingPrice ? Math.round((o.amount - o.listingPrice) / o.listingPrice * 1000) / 10 : 0;
         if (diff) add('Fark', '%' + number(Math.abs(diff)) + (diff < 0 ? ' düşük' : ' yüksek'));
@@ -93,8 +94,28 @@
                 try { const r = await api('/api/offers/' + o.id + (accept ? '/accept' : '/reject'), 'POST', { reply: reply.value.trim() || null }); toast(r?.mesaj || 'Yanıt gönderildi.'); reload(); void window.NotificationBell?.refresh(); }
                 catch (e) { toast(e.message); }
             };
-            actions.append(reply, button('Kabul et', 'primary', respond(true)), button('Reddet', 'secondary', respond(false)));
+            actions.append(reply, button('Kabul et', 'primary', respond(true)), button('Reddet', 'secondary', respond(false)),
+                button('Karşı teklif ver', 'secondary', async () => {
+                    const value = await window.HasadimPrompt('Alıcının teklifi: ' + money(o.amount, land ? 0 : 2) + '. Daha yüksek bir fiyat yaz (TL' + (land ? '' : ' / ' + u) + ').', { title: 'Karşı teklif ver', okText: 'Gönder', maxLength: 15 });
+                    if (value === null || value === undefined) return;
+                    // Türkçe yazım: 1.250,50 · noktayla yazılan 12.5 de kabul edilir.
+                    const text = value.trim(), amount = Number(/,/.test(text) || /^\d{1,3}(\.\d{3})+$/.test(text) ? text.replace(/\./g, '').replace(',', '.') : text);
+                    if (!(amount > 0)) { toast('Geçerli bir fiyat yaz.'); return; }
+                    try { const r = await api('/api/offers/' + o.id + '/counter', 'POST', { amount, reply: reply.value.trim() || null }); toast(r?.mesaj || 'Karşı teklif gönderildi.'); reload(); void window.NotificationBell?.refresh(); }
+                    catch (e) { toast(e.message); }
+                }));
         }
+        if (o.status === 4 && o.sent) {
+            const answer = accept => async () => {
+                if (!await confirmAction(accept ? 'Karşı teklif fiyatıyla anlaşmış olursun.' : 'Teklif kapanır. İstersen yeni bir teklif verebilirsin.',
+                    { title: accept ? 'Karşı teklif kabul edilsin mi?' : 'Karşı teklif reddedilsin mi?', okText: accept ? 'Kabul et' : 'Reddet', danger: !accept })) return;
+                try { const r = await api('/api/offers/' + o.id + '/counter/' + (accept ? 'accept' : 'reject'), 'POST'); toast(r?.mesaj || 'Yanıt gönderildi.'); reload(); void window.NotificationBell?.refresh(); }
+                catch (e) { toast(e.message); }
+            };
+            actions.append(button('Karşı teklifi kabul et', 'primary', answer(true)), button('Reddet', 'secondary', answer(false)));
+        }
+        if (o.status === 1 && !(o.sent ? o.buyerReviewed : o.sellerReviewed))
+            actions.append(button('Değerlendir', 'secondary', () => window.HasadimTrust.review(o.id, o.sent ? o.sellerName : o.buyerName, m => { toast(m); reload(); })));
         if (o.sent && o.status === 0) {
             actions.append(button('Teklifi geri çek', 'secondary', async () => {
                 if (!await confirmAction('Teklifin geri çekilecek ve satıcıya bildirilecek.', { title: 'Teklif geri çekilsin mi?', okText: 'Geri çek', danger: true })) return;
@@ -112,7 +133,7 @@
     }
 
     // ---- Bildirimler ----
-    const kindIcons = { message: '✉', 'offer-received': '₺', 'offer-accepted': '✓', 'offer-rejected': '×', 'offer-withdrawn': '↩', 'price-drop': '↓', 'saved-search': '☆', security: '🛡' };
+    const kindIcons = { message: '✉', 'offer-received': '₺', 'offer-accepted': '✓', 'offer-rejected': '×', 'offer-withdrawn': '↩', 'price-drop': '↓', 'saved-search': '☆', security: '🛡', trade: '⇄', verification: '✓' };
     async function notifications() {
         const root = $('#notificationList');
         let pageNo = 1;

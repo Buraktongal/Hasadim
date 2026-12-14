@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { useColorScheme } from 'react-native';
 import { translate } from '../i18n/translate';
 import { api, clearTokens, get, hasStoredSession, onSignedOut, post, put, refreshSession, saveTokens } from './api';
+import { registerPush, unregisterPush } from './push';
 import { prefGet, prefSet } from './storage';
 import { palettes, type Colors } from './theme';
 import type { Settings, User } from './types';
@@ -101,6 +102,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (reason) setNotice(reason);
     }), []);
 
+    // Giriş yapan kullanıcı değişince bu cihazın bildirim anahtarı ona bağlanır.
+    const userId = user?.id;
+    useEffect(() => { if (userId) void registerPush(); }, [userId]);
+
     const value = useMemo<AppState>(() => ({
         ready, user, colors, dark, theme, lang, appLock, t, notice, setNotice, serverSettings, saveSettings,
         setTheme: v => { setThemeState(v); void prefSet('hasadim.theme', v); pushSettings({ theme: v }); },
@@ -108,6 +113,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setAppLock: v => { setAppLockState(v); void prefSet('hasadim.applock', v ? '1' : '0'); },
         signedIn: async r => { await saveTokens(r); setUser(r.user); void syncSettings(); },
         signOut: async message => {
+            await unregisterPush();
             try { await post('/api/mobile/auth/logout'); } catch { /* sunucuya ulaşılamasa da yerel oturum silinir */ }
             await clearTokens(); setUser(null); settings.current = null; setServerSettings(null);
             if (message) setNotice(message);

@@ -13,7 +13,9 @@ public enum OfferStatus
     Pending = 0,
     Accepted = 1,
     Rejected = 2,
-    Withdrawn = 3
+    Withdrawn = 3,
+    // Satıcı karşı teklif verdi; alıcının yanıtı bekleniyor.
+    Countered = 4
 }
 
 public class OfferRequest
@@ -38,8 +40,17 @@ public class OfferReplyRequest
     public string? Reply { get; set; }
 }
 
+public class OfferCounterRequest : OfferReplyRequest
+{
+    [Range(typeof(decimal), "0.01", "10000000000", ParseLimitsInInvariantCulture = true, ErrorMessage = "Fiyat sıfırdan büyük olmalı.")]
+    public decimal Amount { get; set; }
+}
+
 public class OfferView
 {
+    public decimal? CounterAmount { get; set; }
+    public bool BuyerReviewed { get; set; }
+    public bool SellerReviewed { get; set; }
     public Guid Id { get; set; }
     public Guid ListingId { get; set; }
     public string ListingTitle { get; set; } = "";
@@ -170,6 +181,8 @@ public static class NotificationKinds
     public const string OfferWithdrawn = "offer-withdrawn";
     public const string PriceDrop = "price-drop";
     public const string SavedSearch = "saved-search";
+    // Talep, nakliye, açık artırma, karşı teklif ve değerlendirme bildirimleri (teklif ayarına bağlıdır).
+    public const string Trade = "trade";
 }
 
 public interface IEngagementRepository
@@ -179,6 +192,7 @@ public interface IEngagementRepository
     Task<IReadOnlyList<OfferView>> Offers(Guid user, bool received, int page, CancellationToken ct);
     // Yalnızca beklenen durumdaki teklifi günceller; eşzamanlı yanıtları önler.
     Task<bool> SetOfferStatus(Guid id, OfferStatus expected, OfferStatus next, string? reply, CancellationToken ct);
+    Task<bool> CounterOffer(Guid id, decimal amount, string? reply, CancellationToken ct);
 
     // Kullanıcının bildirim ayarına göre bildirim ekler (ayar kapalıysa eklenmez).
     Task Notify(Guid user, string kind, string title, string body, string? link, object? data, CancellationToken ct);
@@ -286,6 +300,36 @@ public class EngagementService(
             $"\"{offer.ListingTitle}\" ilanına verdiğin {Price(offer.Amount, offer.Birim)} teklif " + (accept ? "kabul edildi." : "reddedildi."),
             "/html/tekliflerim.html?kutu=giden",
             new { listing = offer.ListingTitle, amount = offer.Amount, unit = offer.Birim }, ct);
+    }
+
+    // Satıcı bekleyen teklife bir kez karşı fiyat önerir; alıcı kabul eder veya reddeder.
+    public async Task CounterOffer(Guid id, OfferCounterRequest request, CancellationToken ct)
+    {
+        var user = User;
+        Validate(request);
+        var offer = await repo.FindOffer(id, ct) ?? throw new AppException(404, "Teklif bulunamadı.");
+        if (offer.SellerId != user) throw new AppException(403, "Bu teklif sana gönderilmemiş.");
+        if (offer.Status != OfferStatus.Pending) throw new AppException(409, "Bu teklif artık yanıt beklemiyor.");
+        if (decimal.Round(request.Amount, 2) != request.Amount) throw new AppException(400, "Teklif tutarı en fazla iki ondalık içerebilir.");
+        if (request.Amount <= offer.Amount) throw new AppException(400, "Karşı teklifin alıcının teklifinden yüksek olmalı. Bu fiyat uygunsa teklifi kabul et.");
+        if (offer.Kategori != ListingCategories.Arazi && request.Amount > 1_000_000m) throw new AppException(400, "Birim fiyat teklifi en fazla 1.000.000 TL olabilir.");
+        var reply = string.IsNullOrWhiteSpace(request.Reply) ? null : request.Reply.Trim();
+        if (!await repo.CounterOffer(id, request.Amount, reply, ct)) throw new AppException(409, "Teklif başka bir işlemle değişti. Sayfayı yenile.");
+        await repo.Notify(offer.BuyerId, NotificationKinds.Trade, "Karşı teklif geldi",
+            $"\"{offer.ListingTitle}\" için satıcı {Price(request.Amount, offer.Birim)} önerdi.", "/html/tekliflerim.html?kutu=giden", null, ct);
+    }
+
+    public async Task RespondCounter(Guid id, bool accept, CancellationToken ct)
+    {
+        var user = User;
+        var offer = await repo.FindOffer(id, ct) ?? throw new AppException(404, "Teklif bulunamadı.");
+        if (offer.BuyerId != user) throw new AppException(403, "Bu teklif sana ait değil.");
+        if (offer.Status != OfferStatus.Countered) throw new AppException(409, "Yanıt bekleyen bir karşı teklif yok.");
+        if (!await repo.SetOfferStatus(id, OfferStatus.Countered, accept ? OfferStatus.Accepted : OfferStatus.Withdrawn, null, ct))
+            throw new AppException(409, "Teklif başka bir işlemle değişti. Sayfayı yenile.");
+        await repo.Notify(offer.SellerId, NotificationKinds.Trade, accept ? "Karşı teklifin kabul edildi" : "Karşı teklifin kabul edilmedi",
+            $"\"{offer.ListingTitle}\" ilanındaki {Price(offer.CounterAmount ?? offer.Amount, offer.Birim)} karşı teklifin " + (accept ? "kabul edildi." : "kabul edilmedi."),
+            "/html/tekliflerim.html?kutu=gelen", null, ct);
     }
 
     public async Task WithdrawOffer(Guid id, CancellationToken ct)

@@ -1,5 +1,17 @@
 # Yeni özellikler (Kasım 2026)
 
+## Aralık 2026 — ticaret özellikleri
+- **Talepler** (`/html/talepler.html`, mobilde menü → Talepler): alım talebi (kısmi kabul, kalan miktar), nakliye ilanı, açık artırma (en az artış, son 5 dakikada gelen teklif süreyi uzatır, süre bitince kazanan otomatik belirlenir). Telefonlar yalnızca teklif kabul edilince iki tarafa görünür. Alım talebi, o ürünü satan üyelere bildirilir.
+- **Hal fiyatları** (`/html/hal-fiyatlari.html`): varsayılan görünüm **Türkiye geneli** (Ticaret Bakanlığı Hal Kayıt Sistemi; çeşit başına ortalama fiyat ve işlem hacmi), ikinci görünüm **İzmir hali** (CC BY 4.0, kaynak göstermek zorunlu). 3 saatte bir denenir. İlanda Türkiye ortalaması işlem hacmine göre ağırlıklıdır. Bakanlık yalnızca son bülteni yayımlar; "Değişim" sütunu ikinci bültenden sonra dolar. Kapatmak için `HalPrices:Turkiye=false`, `HalPrices:Izmir=false` veya ikisi için `HalPrices:Enabled=false`.
+- **Dikkat:** Bakanlık sayfasında verinin yeniden kullanım şartı yazmıyor. Yayına almadan önce Bakanlıktan yazılı izin alın veya `HalPrices:Turkiye=false` yapın.
+- **Nakliye**: menüde, ana sayfadaki "Taşınacak yükler" şeridinde ve ürün ilanlarındaki "Nakliye bul" düğmesinde. Nereden/Nereye filtresi ve "Dönüş yükü ara" vardır. Profilinde faaliyetini **Nakliyeci** seçen üye, kendi ilinden çıkan veya iline gelen yeni yüklerden haberdar edilir. **Komisyoncu** faaliyeti de eklendi.
+- **Karşı teklif**, **puan ve yorum** (yalnızca kabul edilmiş teklifin tarafları, bir kez), webde **Satıldı** düğmesi.
+- **Doğrulanmış rozeti**: vergi levhası/ÇKS fotoğrafı → Yönetim → Belge doğrulama. Belge herkese açık olmayan `belgeler` klasöründedir, karar verilince silinir. Ad veya firma adı değişirse rozet düşer.
+- **Öne çıkan ilan**: yönetici ilan sayfasından 7 gün öne çıkarır. Ücretli üyelik ve ödeme yoktur.
+- **Giriş kilidi**: kalan süre geri sayar; hesap sahibine uyarı e-postası gider (e-posta ayarlıysa).
+- **Anlık bildirim (mobil)**: kod hazır, `mobile/app.json` → `extra.eas.projectId` eklenene kadar kapalıdır. Gerekenler: `eas init`, Android için FCM anahtarı, iOS için APNs anahtarı ve yeni bir uygulama derlemesi. Sunucuda kapatmak için `Push:Enabled=false`. Özel mesajın içeriği bildirime yazılmaz.
+- Veritabanı: `022_TicaretMerkezi.sql`, `023_TurkiyeHalVeNakliye.sql`.
+
 ## Detaylı arama kapalı başlar
 - Geniş ekranlarda (ör. Surface Pro) "Detaylı arama" yan sütunu ekrandan uzun olduğu için listeyle çakışıyordu. Artık ilk açılışta kapalıdır; başlığa tıklayınca açılır. Açıkken yan sütun yapışkan değildir, sayfayla birlikte kayar ve listenin üstüne binmez.
 - Adreste ayrıntılı bir filtre (il, fiyat, miktar, ambalaj, teslimat, kelime…) varsa açık başlar; açık/kapalı seçimi oturum boyunca hatırlanır. Telefonda eskisi gibi "Filtreler" düğmesiyle açılır.

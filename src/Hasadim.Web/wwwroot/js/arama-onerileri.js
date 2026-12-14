@@ -4,7 +4,7 @@
 // Ürün seçilince pazar yeri o ürünle süzülür, satıcı seçilince satıcının profili açılır.
 // Enter ile öneri seçilmeden aranırsa eskisi gibi ilanlarda arama yapılır.
 (() => {
-    const ACTIVITY = { Producer: 'Üretici', Buyer: 'Alıcı', Trader: 'Tüccar', Cooperative: 'Kooperatif', Other: 'Satıcı' };
+    const ACTIVITY = { Producer: 'Üretici', Buyer: 'Alıcı', Trader: 'Tüccar', Cooperative: 'Kooperatif', Broker: 'Komisyoncu', Carrier: 'Nakliyeci', Other: 'Satıcı' };
     const fold = s => (s || '').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i');
     const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 

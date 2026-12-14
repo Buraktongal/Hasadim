@@ -29,6 +29,9 @@ export function AppMenu({ open, onClose }: { open: boolean; onClose: () => void 
     const sections: [string, Item[]][] = [
         ['Keşfet', [
             { icon: 'market', label: 'Tüm ilanlar', href: '/' },
+            { icon: 'truck', label: 'Nakliye', href: '/talepler?tur=nakliye' },
+            { icon: 'list', label: 'Talepler', href: '/talepler' },
+            { icon: 'info', label: 'Hal fiyatları', href: '/hal-fiyatlari' },
             { icon: 'map', label: 'Harita', href: '/harita' },
             { icon: 'calendar', label: 'Ürün takvimi', href: '/urun-takvimi' },
             { icon: 'plus', label: 'İlan ver', href: '/ilan-ver', auth: true }
@@ -43,6 +46,7 @@ export function AppMenu({ open, onClose }: { open: boolean; onClose: () => void 
         ]],
         ['Hesap', [
             { icon: 'user', label: 'Profilim', href: '/profil', auth: true },
+            { icon: 'check', label: 'Hesap doğrulama', href: '/dogrulama', auth: true },
             { icon: 'shield', label: 'Hesap güvenliği', href: '/guvenlik', auth: true },
             { icon: 'settings', label: 'Ayarlar', href: '/ayarlar' },
             { icon: 'idea', label: 'Öneri ve geri bildirim', href: '/geri-bildirim' }

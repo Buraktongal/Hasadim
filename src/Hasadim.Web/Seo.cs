@@ -16,8 +16,8 @@ static partial class Seo
     static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
 
     // Yalnızca herkese açık sayfalar site haritasına girer; hesap sayfaları arama motorlarına kapalıdır.
-    static readonly string[] PublicPages = ["index.html", "harita.html", "urun-takvimi.html", "kullanim-kosullari.html", "kvkk.html", "gizlilik.html", "cerez-politikasi.html", "iletisim.html"];
-    static readonly string[] PrivatePages = ["hesabim.html", "ayarlar.html", "bildirimler.html", "engellenenler.html", "eposta-dogrula.html", "giris.html", "kayit.html", "kayitli-aramalar.html", "profilim.html", "qr.html", "sifre-yenile.html", "sifremi-unuttum.html", "tekliflerim.html", "yonetim.html", "geri-bildirim.html", "layout.html"];
+    static readonly string[] PublicPages = ["index.html", "harita.html", "urun-takvimi.html", "talepler.html", "hal-fiyatlari.html", "kullanim-kosullari.html", "kvkk.html", "gizlilik.html", "cerez-politikasi.html", "iletisim.html"];
+    static readonly string[] PrivatePages = ["hesabim.html", "ayarlar.html", "bildirimler.html", "engellenenler.html", "eposta-dogrula.html", "giris.html", "kayit.html", "kayitli-aramalar.html", "profilim.html", "qr.html", "sifre-yenile.html", "sifremi-unuttum.html", "tekliflerim.html", "dogrulama.html", "talep.html", "yonetim.html", "geri-bildirim.html", "layout.html"];
 
     public static string Origin(HttpContext c)
     {

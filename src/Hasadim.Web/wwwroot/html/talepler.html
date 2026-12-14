@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#1d4a33">
+    <title>Talepler — Hasadım</title>
+    <meta name="description" content="Alım talepleri, nakliye ilanları ve açık artırmalar: aradığın ürünü yaz, teklifler sana gelsin.">
+    <script src="/js/theme.js"></script>
+    <script src="/js/yukleme.js"></script>
+    <script src="/js/insan-dogrulama.js"></script>
+    <link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/tema.css"><link rel="stylesheet" href="/css/yukleme.css">
+    <link rel="stylesheet" href="/css/market-header.css"><link rel="stylesheet" href="/css/messages.css"><link rel="stylesheet" href="/css/ticaret.css">
+    <link rel="stylesheet" href="/css/hesap.css"><link rel="stylesheet" href="/css/hesap-merkezi.css">
+    <link rel="stylesheet" href="/css/tema-koyu.css"><link rel="stylesheet" href="/css/talepler.css">
+    <script src="/js/i18n.js" defer></script>
+    <script src="/js/layout.js" defer></script>
+    <script src="/js/footer.js" defer></script>
+    <script src="/js/fruit-icons.js" defer></script>
+    <script src="/js/fruit-varieties.js" defer></script>
+    <script src="/js/product-catalog.js" defer></script>
+    <script src="/js/market-catalog.js" defer></script>
+    <script src="/js/confirm-dialog.js" defer></script>
+    <script src="/js/notification-bell.js" defer></script>
+    <script src="/js/site-header.js" defer></script>
+    <script src="/js/menu-settings.js" defer></script>
+    <script src="/js/hasadim-api.js" defer></script>
+    <script src="/js/locations.js" defer></script>
+    <script src="/js/searchable-select.js" defer></script>
+    <script src="/js/trust.js" defer></script>
+    <script src="/js/talepler.js" defer></script>
+    <script src="/js/navigation.js" defer></script>
+</head>
+<body data-page="trades">
+<div id="siteLayout"></div>
+<main class="trade-page">
+    <header class="tool-head">
+        <div><h1 id="tradeTitle">Talepler</h1><p id="tradeIntro">Aradığın ürünü, taşınacak yükünü veya artırmaya çıkaracağın hasadını yayımla; teklifler sana gelsin.</p></div>
+        <button type="button" class="primary" id="newTrade">Yeni talep yayımla</button>
+    </header>
+    <nav class="segment-tabs" aria-label="Talep türleri">
+        <a href="?tur=alim" data-tab="alim">Alım talepleri</a>
+        <a href="?tur=nakliye" data-tab="nakliye">Nakliye</a>
+        <a href="?tur=artirma" data-tab="artirma">Açık artırma</a>
+        <a href="?kutu=benim" data-tab="benim">Taleplerim</a>
+        <a href="?kutu=tekliflerim" data-tab="tekliflerim">Teklif verdiklerim</a>
+    </nav>
+    <form class="tool-filters" id="tradeFilters" aria-label="Talepleri süz">
+        <label>Ürün<select name="urun"><option value="">Tüm ürünler</option></select></label>
+        <label><span id="fromLabel">İl</span><select name="il"><option value="">Tüm iller</option></select></label>
+        <label data-freight hidden>Nereye<select name="varisIl"><option value="">Tüm iller</option></select></label>
+        <button type="button" class="secondary" id="swapRoute" data-freight hidden>⇄ Dönüş yükü ara</button>
+    </form>
+    <p id="centerStatus" role="status" aria-live="polite">Yükleniyor…</p>
+    <div id="tradeList" class="center-list"></div>
+    <button id="centerMore" type="button" class="secondary" hidden>Daha fazla göster</button>
+</main>
+<dialog id="tradeDialog" class="trade-dialog" aria-labelledby="tradeDialogTitle">
+    <form id="tradeForm">
+        <div class="dialog-head"><h2 id="tradeDialogTitle">Yeni talep yayımla</h2><button type="button" class="close" data-close aria-label="Kapat">×</button></div>
+        <div class="choice-row" role="radiogroup" aria-label="Talep türü">
+            <label class="choice-card"><input type="radio" name="kind" value="0">Alım talebi</label>
+            <label class="choice-card"><input type="radio" name="kind" value="1">Nakliye</label>
+            <label class="choice-card"><input type="radio" name="kind" value="2">Açık artırma</label>
+        </div>
+        <p class="muted" id="tradeHint"></p>
+        <div class="two" data-for="0 2">
+            <label>Kategori<select name="kategori" required></select></label>
+            <label>Ürün<select name="urun" required></select></label>
+        </div>
+        <label data-for="0 2">Çeşit (isteğe bağlı)<input name="cesit" maxlength="100"></label>
+        <label data-for="1">Taşınacak yük<input name="yuk" maxlength="100" required placeholder="Ör. kasalı domates"></label>
+        <div class="two">
+            <label>Miktar<input name="miktar" type="number" min="0.01" step="0.01" max="100000000" inputmode="decimal" required></label>
+            <label>Birim<select name="birim" data-native><option value="kg">kg</option><option value="ton">ton</option><option value="balya">balya</option></select></label>
+        </div>
+        <div class="two">
+            <label><span id="tradePriceLabel">Fiyat</span><input name="fiyat" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
+            <label data-for="2">En az artış (TL)<input name="minArtis" type="number" min="1" step="0.01" inputmode="decimal" required></label>
+            <label data-for="0 1">Tarih (isteğe bağlı)<input name="tarih" type="date"></label>
+        </div>
+        <div class="two">
+            <label>İl<select name="il" required></select></label>
+            <label>İlçe<select name="ilce" required></select></label>
+        </div>
+        <div class="two" data-for="1">
+            <label>Varış ili<select name="varisIl" required></select></label>
+            <label>Varış ilçesi<select name="varisIlce" required></select></label>
+        </div>
+        <label>Kaç gün yayında kalsın?<input name="gun" type="number" min="1" max="30" step="1" value="7" required></label>
+        <label>Açıklama (isteğe bağlı)<textarea name="aciklama" rows="3" maxlength="1000"></textarea></label>
+        <p class="form-error" role="alert"></p>
+        <button type="submit" class="primary">Yayımla</button>
+    </form>
+</dialog>
+<div id="siteFooter"></div>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

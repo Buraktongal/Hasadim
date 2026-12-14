@@ -1,6 +1,6 @@
 namespace Hasadim.Core;
 public enum AccountKind { Individual, Business }
-public enum SellerActivity { Producer, Buyer, Trader, Cooperative, Other }
+public enum SellerActivity { Producer, Buyer, Trader, Cooperative, Other, Carrier, Broker }
 public class SellerProfile
 {
  public Guid UserId {get;set;}
@@ -21,6 +21,9 @@ public class SellerProfile
  public string Email {get;set;}="";
  public bool EmailConfirmed {get;set;}
  public bool PhoneVerified {get;set;}
+ public bool Verified {get;set;}
+ public decimal? Rating {get;set;}
+ public int ReviewCount {get;set;}
  public int ActiveListingCount {get;set;}
  public byte[] Version {get;set;}=[];
 }

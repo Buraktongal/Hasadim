@@ -290,6 +290,9 @@ function card(x) {
         title,
         el('p', x.il + ' / ' + x.ilce + ' · ' + qtyText(x), 'card-meta'));
     const badges = el('div', undefined, 'card-badges');
+    if (x.featured) badges.append(el('span', 'Öne çıkan', 'badge featured'));
+    if (x.ownerVerified && window.HasadimTrust) badges.append(window.HasadimTrust.verified());
+    if (x.ownerRating && window.HasadimTrust) badges.append(window.HasadimTrust.rating(x.ownerRating));
     if (isLand(x)) for (const v of [x.imarDurumu, x.tapuDurumu, x.sulama, x.yolCephesi ? 'Yola cepheli' : '', x.elektrik ? 'Elektrik var' : '']) if (v) badges.append(el('span', v, 'badge'));
     if (x.minAlimKg) badges.append(el('span', 'Min. ' + number(x.minAlimKg) + ' ' + unitOf(x), 'badge'));
     if (x.ambalaj) badges.append(el('span', x.ambalaj, 'badge'));
@@ -430,6 +433,11 @@ async function renderDetail(id)
             if (window.ListingWorkflow.editable(x)) {
                 actions.append(button('İlanı düzenle', 'primary', () => openEditor(x)));
             }
+            if (publiclyVisible) actions.append(button('Satıldı olarak işaretle', 'secondary', async () => {
+                if (!await confirmAction('İlan yayından kalkar ve geçmiş ilanlarına taşınır. Bu işlem geri alınamaz.', { title: 'Ürün satıldı mı?', okText: 'Satıldı' })) return;
+                try { await api('/api/meyve-ilanlari/' + id + '/sold', 'POST', { version: x.version }); window.location.href = '/?view=mine'; }
+                catch (error) { toast(error.message); }
+            }));
             actions.append(button('İlanı sil', 'danger', async () => {
                 if (!await confirmAction('İlan yayından kaldırılıp silinecek. Mesaj geçmişin korunur.', { title: 'İlan silinsin mi?', okText: 'İlanı sil', danger: true })) return;
                 try {
@@ -459,6 +467,12 @@ async function renderDetail(id)
         } else if (!user && publiclyVisible) {
             actions.append(button('İletişim için giriş yap', 'primary', openAuth));
         }
+        if (publiclyVisible && !isLand(x)) {
+            const truck = el('a', 'Nakliye bul', 'secondary');
+            truck.href = '/html/talepler.html?' + new URLSearchParams({ tur: 'nakliye', yeni: '1', yuk: x.meyveTuru, miktar: x.miktarKg ?? '', birim: x.birim || 'kg', il: x.il || '', ilce: x.ilce || '' });
+            const offer = actions.querySelector('.offer-button');
+            if (offer) offer.after(truck); else actions.append(truck);
+        }
         sideCol.append(actions);
         if (publiclyVisible && !isLand(x)) sideCol.append(window.MarketPresentation.estimate(x));
         sideCol.append(window.MarketPresentation.locationMap(x));
@@ -479,8 +493,36 @@ async function renderDetail(id)
 
         try { const p = await api('/api/profiles/' + x.ownerId); window.MarketPresentation.seller(seller, p); }
         catch { const link = el('a', x.ownerName + ' — Satıcı profili'); link.href = '/html/satici.html?id=' + x.ownerId; seller.append(link); }
+        if (publiclyVisible && user?.isAdmin) {
+            const feature = days => async () => { try { toast((await api('/api/admin/listings/' + id + '/feature?days=' + days, 'POST')).mesaj); openDetail(id); } catch (error) { toast(error.message); } };
+            const box = el('div', undefined, 'actions');
+            box.append(button(x.featured ? 'Öne çıkarmayı kaldır (yönetici)' : '7 gün öne çıkar (yönetici)', 'secondary', feature(x.featured ? 0 : 7)));
+            sideCol.append(box);
+        }
+        if (!isLand(x)) void renderHalPrice(sideCol, x);
         if (publiclyVisible) void renderSimilar(content, x);
 }catch(e){if(request===detailRequest)content.replaceChildren(el('p',e.message,'form-error'));}}
+
+// Ürünün toptan fiyatı: Türkiye geneli ağırlıklı ortalama ve varsa İzmir halindeki aralık (bilgi amaçlı).
+async function renderHalPrice(parent, x) {
+    try {
+        const unit = x.birim || 'kg', path = '/api/hal-fiyatlari?urun=' + encodeURIComponent(x.meyveTuru);
+        const [all, izmir] = await Promise.all([path, path + '&kaynak=izmir'].map(u => api(u).catch(() => null)));
+        const national = unit === 'kg' ? all?.ortalama : null, rows = (izmir?.items || []).filter(p => p.birim === unit);
+        if (!national && !rows.length) return;
+        const box = el('section', undefined, 'hal-card');
+        box.append(el('h3', 'Hal fiyatı'));
+        if (national) box.append(el('strong', money(national) + ' / ' + unitOf(x)), el('p', 'Türkiye geneli ortalama, ' + date(all.tarih) + '. Kaynak: Ticaret Bakanlığı Hal Kayıt Sistemi.', 'muted'));
+        if (rows.length) {
+            const range = money(Math.min(...rows.map(p => p.minPrice))) + ' – ' + money(Math.max(...rows.map(p => p.maxPrice))) + ' / ' + unitOf(x);
+            box.append(el(national ? 'b' : 'strong', range), el('p', 'İzmir hali, ' + date(izmir.tarih) + ' bülteni. Kaynak: İzmir Büyükşehir Belediyesi (CC BY 4.0).', 'muted'));
+        }
+        const link = el('a', 'Tüm hal fiyatları →', 'textbtn');
+        link.href = '/html/hal-fiyatlari.html?urun=' + encodeURIComponent(x.meyveTuru);
+        box.append(link);
+        parent.append(box);
+    } catch { /* Hal fiyatı isteğe bağlıdır. */ }
+}
 
 // Aynı meyve türündeki diğer güncel ilanlar.
 async function renderSimilar(content, x) {

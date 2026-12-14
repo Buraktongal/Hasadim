@@ -8,11 +8,13 @@
             ['/?view=favorites', 'Favorilerim'],
             ['/?view=messages', 'Mesajlarım', 'data-message-count'],
             ['/html/tekliflerim.html', 'Tekliflerim', 'data-offer-count'],
+            ['/html/talepler.html?kutu=benim', 'Taleplerim'],
             ['/html/kayitli-aramalar.html', 'Kayıtlı aramalar'],
             ['/html/bildirimler.html', 'Bildirimler', 'data-notification-count']
         ]],
         ['Hesap', [
             ['/html/profilim.html', 'Profil bilgilerim'],
+            ['/html/dogrulama.html', 'Hesap doğrulama'],
             ['/html/ayarlar.html', 'Ayarlar'],
             ['/html/engellenenler.html', 'Engellenen üyeler'],
             ['/html/hesabim.html', 'Hesap güvenliği'],

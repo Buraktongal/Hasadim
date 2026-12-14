@@ -24,4 +24,4 @@ export const ZONING = ['İmarsız (tarım arazisi)', 'Konut imarlı', 'Ticari im
 export const DEED = ['Müstakil tapu', 'Hisseli tapu', 'Tahsisli', 'Zilliyet'];
 export const IRRIGATION = ['Sulu', 'Kısmen sulu', 'Kuru (yağışa bağlı)'];
 export const SORTS: [string, string][] = [['new', 'En yeni ilanlar'], ['priceAsc', 'Fiyat: düşükten yükseğe'], ['priceDesc', 'Fiyat: yüksekten düşüğe'], ['qtyDesc', 'Miktar: çoktan aza'], ['qtyAsc', 'Miktar: azdan çoğa']];
-export const ACTIVITY: Record<string, string> = { Producer: 'Üretici', Buyer: 'Alıcı', Trader: 'Tüccar', Cooperative: 'Kooperatif', Other: 'Diğer' };
+export const ACTIVITY: Record<string, string> = { Producer: 'Üretici', Buyer: 'Alıcı', Trader: 'Tüccar', Cooperative: 'Kooperatif', Broker: 'Komisyoncu', Carrier: 'Nakliyeci', Other: 'Diğer' };

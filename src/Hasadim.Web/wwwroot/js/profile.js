@@ -50,7 +50,7 @@ function metadata(p) {
     $('#profileForm').elements.namedItem('version').value = p.version;
     $('#emailInfo').textContent = p.email + ' · ' + (p.emailVerified ? 'E-posta doğrulandı' : 'E-posta doğrulanmadı');
     look(p);
-    const activities = { Producer: 'Üretici', Buyer: 'Alıcı', Trader: 'Tüccar', Cooperative: 'Kooperatif', Other: 'Diğer' };
+    const activities = { Producer: 'Üretici', Buyer: 'Alıcı', Trader: 'Tüccar', Cooperative: 'Kooperatif', Broker: 'Komisyoncu', Carrier: 'Nakliyeci', Other: 'Diğer' };
     const details = [
         ['Görünen ad', p.displayName],
         ['Hesap türü', p.accountType === 'Business' ? 'Kurumsal · Kullanıcı beyanı' : 'Bireysel'],

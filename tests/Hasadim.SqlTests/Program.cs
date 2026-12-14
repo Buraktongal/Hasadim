@@ -182,6 +182,7 @@ try {
     var notificationState=await notifications.State(recipient,default);
     Check(notificationState.UnreadCount==0&&notificationState.LatestUnreadId is null,"Tüm mesajlar okunduğunda sayaç sıfırlanır");
     Check((await repo.Messages(recipient,1,default)).Where(m=>m.RecipientId==recipient).All(m=>m.ReadAt.HasValue),"Okunma bilgisi mesaj API verisinde kalıcıdır");
+    await TradeRegression.Run(factory, Check);
     Console.WriteLine($"ALL {checks} SQL CHECKS PASSED");
 } finally {
     SqlConnection.ClearAllPools();

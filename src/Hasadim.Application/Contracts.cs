@@ -243,6 +243,9 @@ public class ListingView
 
     public bool IsMine { get; set; }
     public bool Favorite { get; set; }
+    public bool Featured { get; set; }
+    public bool OwnerVerified { get; set; }
+    public decimal? OwnerRating { get; set; }
 
     public IReadOnlyList<ListingPhoto> Photos { get; set; } = [];
 
@@ -348,6 +351,7 @@ public class ReportView
 
 public interface IMarketplaceRepository
 {
+    Task<bool> Feature(Guid id, int days, CancellationToken ct);
     Task<long> RecordView(Guid id, Guid? user, CancellationToken ct);
 
     // Fotoğraf kaldırır; en az bir fotoğraf kalmalıdır. Silinen dosya adresini döndürür.

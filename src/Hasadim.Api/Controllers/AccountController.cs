@@ -93,6 +93,7 @@ public class AccountController(UserManager<AppUser> users,SignInManager<AppUser>
   var files=await deletion.Delete(u.Id,ct);
   Hasadim.Api.Hosting.StoragePaths.DeleteFiles(Hasadim.Api.Hosting.StoragePaths.Folder(config,env,"profiles"),files.Profile);
   Hasadim.Api.Hosting.StoragePaths.DeleteFiles(Hasadim.Api.Hosting.StoragePaths.Folder(config,env,"photos"),files.ListingUrls.Select(ListingsController.ExtractFileName));
+  Hasadim.Api.Hosting.StoragePaths.DeleteFiles(Hasadim.Api.Hosting.StoragePaths.Folder(config,env,"belgeler"),files.Documents);
   await signIn.SignOutAsync();
   return Ok(new{mesaj="Hesabın silindi. Hasadım'ı kullandığın için teşekkürler."});
  }
@@ -232,10 +233,11 @@ public class AccountController(UserManager<AppUser> users,SignInManager<AppUser>
   const string failed="E-posta veya şifre hatalı. Şifrede büyük/küçük harf ve Türkçe karakterlere (ı/i, ö/o) dikkat et.";
   var u=await users.FindByEmailAsync(r.Email.Trim());
   if(u is null){LogLogin(r.Email,"kullanıcı bulunamadı");return Unauthorized(new{mesaj=failed});}
+  var wasLocked=await users.IsLockedOutAsync(u);
   var result=await signIn.PasswordSignInAsync(u,r.Password,false,true);
   if(result.RequiresTwoFactor)return Ok(new{requiresTwoFactor=true});
   if(result.IsLockedOut&&u.LockoutEnd>DateTimeOffset.UtcNow.AddYears(50)){LogLogin(r.Email,"hesap askıda");return Unauthorized(new{mesaj="Bu hesap Hasadım yönetimi tarafından askıya alındı. Ayrıntı için destek ekibiyle iletişime geç."});}
-  if(result.IsLockedOut){LogLogin(r.Email,"hesap kilitli");await sessions.Failed(u.Id,Request.Headers.UserAgent.ToString(),"Hesap geçici olarak kilitlendi",HttpContext.RequestAborted);return Unauthorized(new{mesaj="Çok fazla hatalı deneme yapıldı. 15 dakika sonra tekrar dene veya şifreni yenile."});}
+  if(result.IsLockedOut){LogLogin(r.Email,"hesap kilitli");await sessions.Failed(u.Id,Request.Headers.UserAgent.ToString(),"Hesap geçici olarak kilitlendi",HttpContext.RequestAborted);if(!wasLocked)LoginLock.Mail(mail,u,logger);return Unauthorized(LoginLock.Reply(u));}
   if(result.IsNotAllowed){LogLogin(r.Email,"e-posta doğrulanmamış");return Unauthorized(new{mesaj="Giriş için önce e-posta adresini doğrulamalısın."});}
   if(!result.Succeeded){LogLogin(r.Email,"şifre hatalı");await sessions.Failed(u.Id,Request.Headers.UserAgent.ToString(),"Hatalı şifre",HttpContext.RequestAborted);return Unauthorized(new{mesaj=failed});}
   return Ok(new{requiresTwoFactor=false});

@@ -2,11 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HalPrice } from '../../components/HalPrice';
 import { Icon } from '../../components/Icon';
 import { MiniMap, approximate } from '../../components/MiniMap';
 import { Photo } from '../../components/Photo';
 import { useShare } from '../../components/ShareSheet';
 import { useMapChooser } from '../../components/MapChooser';
+import { TrustTags } from '../../components/Trust';
 import { afterModal, Button, Card, ErrorBox, Eyebrow, Field, goBack, H1, Header, IconButton, Loading, Sheet, Tag, toast, Txt, useConfirm } from '../../components/ui';
 import { del, get, post } from '../../lib/api';
 import { useApp } from '../../lib/app-state';
@@ -159,6 +161,8 @@ export default function ListingDetail() {
                         </> : null}
                     </Card>
 
+                    {x.status === 4 && !isLand(x) ? <Button title="Nakliye bul" kind="secondary" icon={<Icon name="truck" color={c.green2} size={19} />} onPress={needLogin(() => router.push({ pathname: '/talep-ver', params: { kind: '1', yuk: x.meyveTuru, miktar: String(x.miktarKg ?? '').replace('.', ','), birim: x.birim || 'kg', il: x.il ?? '', ilce: x.ilce ?? '' } }))} /> : null}
+                    <HalPrice listing={x} />
                     <Card>
                         <Eyebrow>Hasadım satıcı profili</Eyebrow>
                         <Pressable onPress={() => router.push({ pathname: '/satici/[id]', params: { id: x.ownerId } })} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -170,6 +174,7 @@ export default function ListingDetail() {
                             <Icon name="user" color={c.green2} />
                         </Pressable>
                         {seller ? <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                            <TrustTags verified={seller.verified} rating={seller.rating} count={seller.reviewCount} />
                             {seller.activity ? <Tag tone="muted" label={ACTIVITY[seller.activity] ?? 'Diğer'} /> : null}
                             <Tag tone="muted" label={seller.accountType === 'Business' ? 'Kurumsal · Kullanıcı beyanı' : 'Bireysel hesap'} />
                             <Tag tone={seller.emailVerified ? 'green' : 'muted'} label={seller.emailVerified ? 'E-posta doğrulandı' : 'E-posta doğrulanmadı'} />

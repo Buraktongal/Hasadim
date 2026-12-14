@@ -14,6 +14,7 @@ namespace Hasadim.Api.Controllers;
 
 public class StepUpRequest { [Required, StringLength(128)] public string Password { get; set; } = ""; }
 public class SuspendRequest { [Required, StringLength(300, MinimumLength = 5)] public string Reason { get; set; } = ""; }
+public class VerificationDecision { public bool Approve { get; set; } [StringLength(500)] public string? Note { get; set; } }
 public class FeedbackUpdateRequest
 {
     [Range(0, 4)] public byte Status { get; set; }
@@ -40,7 +41,12 @@ public class AdminController(
     UserManager<AppUser> users,
     SignInManager<AppUser> signIn,
     SessionStore sessions,
-    IMemoryCache cache) : ControllerBase
+    IMemoryCache cache,
+    IMarketplaceRepository listings,
+    ITradeRepository trade,
+    VerificationRepository verifications,
+    IWebHostEnvironment env,
+    IConfiguration config) : ControllerBase
 {
     static readonly TimeSpan StepUpLifetime = TimeSpan.FromMinutes(10);
     Guid Me => Guid.Parse(users.GetUserId(User)!);
@@ -184,6 +190,73 @@ public class AdminController(
                 "#" + x.Number + " numaralı geri bildirimine Hasadım ekibi yanıt verdi.", "/html/geri-bildirim.html", new { number = x.Number }, ct);
         await Audit("feedback-update", "feedback", id.ToString(), "Durum: " + FeedbackCatalog.Statuses[r.Status] + (x.ReplyChanged ? " · yanıt gönderildi" : ""));
         return Ok(new { mesaj = x.ReplyChanged ? "Kaydedildi; kullanıcıya bildirim gönderildi." : "Kaydedildi." });
+    }
+
+    // ---------- Belge doğrulama ----------
+    // Belgelerde kişisel bilgi olabilir: görüntülemek ve karar vermek için şifreyle yeniden doğrulama gerekir.
+    [HttpGet("verifications")]
+    public async Task<IActionResult> Verifications(CancellationToken ct) => Ok(await verifications.Waiting(ct));
+
+    string DocumentFolder => Hosting.StoragePaths.Folder(config, env, "belgeler");
+
+    [HttpGet("verifications/{id:guid}/file")]
+    public async Task<IActionResult> VerificationFile(Guid id, CancellationToken ct)
+    {
+        if (!await SteppedUp()) return NeedStepUp();
+        var name = await verifications.File(id, ct);
+        if (name is null || Path.GetFileName(name) != name) return NotFound(new { mesaj = "Belge bulunamadı." });
+        var path = Path.Combine(DocumentFolder, name);
+        if (!System.IO.File.Exists(path)) return NotFound(new { mesaj = "Belge bulunamadı." });
+        await Audit("verification-view", "verification", id.ToString());
+        return PhysicalFile(path, "image/jpeg");
+    }
+
+    [HttpPost("verifications/{id:guid}/decide")]
+    public async Task<IActionResult> DecideVerification(Guid id, VerificationDecision r, CancellationToken ct)
+    {
+        if (!await SteppedUp()) return NeedStepUp();
+        var note = string.IsNullOrWhiteSpace(r.Note) ? null : r.Note.Trim();
+        if (!r.Approve && note is null) return BadRequest(new { mesaj = "Ret gerekçesini yaz." });
+        if (await verifications.Decide(id, r.Approve, note, Me, ct) is not { } done) return NotFound(new { mesaj = "Bekleyen belge bulunamadı." });
+        if (done.File is not null) Hosting.StoragePaths.DeleteFiles(DocumentFolder, [done.File]);
+        await engagement.Notify(done.UserId, "verification", r.Approve ? "Hesabın doğrulandı" : "Belgen onaylanmadı",
+            r.Approve ? "Profilinde ve ilanlarında “Doğrulanmış” rozeti görünüyor." : "Gerekçe: " + note, "/html/dogrulama.html", null, ct);
+        await Audit(r.Approve ? "verification-approve" : "verification-reject", "user", done.UserId.ToString(), note);
+        return Ok(new { mesaj = r.Approve ? "Onaylandı; belge silindi." : "Reddedildi; belge silindi." });
+    }
+
+    [HttpPost("users/{id:guid}/unverify")]
+    public async Task<IActionResult> Unverify(Guid id, CancellationToken ct)
+    {
+        if (!await SteppedUp()) return NeedStepUp();
+        if (!await verifications.Revoke(id, Me, ct)) return NotFound(new { mesaj = "Bu üyenin rozeti yok." });
+        await Audit("verification-revoke", "user", id.ToString());
+        return Ok(new { mesaj = "Doğrulanmış rozeti kaldırıldı." });
+    }
+
+    // ---------- Öne çıkan ilan, talep ve yorum denetimi ----------
+    [HttpPost("listings/{id:guid}/feature")]
+    public async Task<IActionResult> Feature(Guid id, [FromQuery, Range(0, 90)] int days, CancellationToken ct)
+    {
+        if (!await listings.Feature(id, days, ct)) return NotFound(new { mesaj = "İlan bulunamadı." });
+        await Audit(days > 0 ? "listing-feature" : "listing-unfeature", "listing", id.ToString(), days > 0 ? days + " gün" : null);
+        return Ok(new { mesaj = days > 0 ? "İlan " + days + " gün öne çıkarıldı." : "İlan artık öne çıkmıyor." });
+    }
+
+    [HttpPost("talepler/{id:guid}/visibility")]
+    public async Task<IActionResult> TradeVisibility(Guid id, [FromQuery] bool hidden, CancellationToken ct)
+    {
+        if (!await trade.SetHidden(id, hidden, ct)) return NotFound(new { mesaj = "Talep bulunamadı." });
+        await Audit(hidden ? "trade-hide" : "trade-show", "trade", id.ToString());
+        return Ok(new { mesaj = hidden ? "Talep gizlendi." : "Talep tekrar gösteriliyor." });
+    }
+
+    [HttpPost("reviews/{id:guid}/hide")]
+    public async Task<IActionResult> HideReview(Guid id, CancellationToken ct)
+    {
+        if (!await trade.HideReview(id, ct)) return NotFound(new { mesaj = "Yorum bulunamadı." });
+        await Audit("review-hide", "review", id.ToString());
+        return Ok(new { mesaj = "Yorum gizlendi; puana da katılmıyor." });
     }
 
     // ---------- Denetim kaydı ----------

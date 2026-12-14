@@ -119,3 +119,17 @@ test('filtre etiketleri ve sayısı (aralık tek filtre)', () => {
     assert.ok(tags[2]!.label.includes('10') && tags[2]!.label.includes('25'));
     assert.ok(filterTags({ minFiyat: '50' })[0]!.label.includes('ve üstü'));
 });
+
+test('talep tutarı Türkçe yazımla okunur', async () => {
+    const { parseAmount } = await import('../src/lib/trade');
+    assert.deepEqual(['1.250,50', '1.250', '12.5', '12,5', ' 40 000 ', '', 'abc', '0', '-5'].map(parseAmount), [1250.5, 1250, 12.5, 12.5, 40000, null, null, null, null]);
+});
+
+test('talep süresi UTC olarak hesaplanır', async () => {
+    const { remaining, isOpen } = await import('../src/lib/trade');
+    const now = Date.parse('2026-12-15T10:00:00Z');
+    assert.equal(remaining({ status: 0, endsAt: '2026-12-15T10:30:00' }, now), '30 dakika kaldı');
+    assert.equal(remaining({ status: 0, endsAt: '2026-12-17T11:00:00' }, now), '2 gün kaldı');
+    assert.equal(isOpen({ status: 0, endsAt: '2026-12-15T09:59:59' }, now), false);
+    assert.equal(remaining({ status: 1, endsAt: '2026-12-17T11:00:00' }, now), 'Tamamlandı');
+});

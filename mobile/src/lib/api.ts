@@ -13,7 +13,7 @@ const REFRESH_KEY = 'hasadim.refresh.v1';
 const TIMEOUT_MS = 20000;
 
 export class ApiError extends Error {
-    constructor(public status: number, message: string, public code?: string) { super(message); }
+    constructor(public status: number, message: string, public code?: string, public retryAfter?: number) { super(message); }
 }
 
 type Tokens = { accessToken: string; accessExpiresAt: string; refreshToken: string; refreshExpiresAt: string };
@@ -85,6 +85,7 @@ async function readError(r: Response): Promise<ApiError> {
         : r.status >= 500 ? 'Sunucuda bir sorun oluştu. Daha sonra tekrar dene.'
         : 'İşlem tamamlanamadı.';
     let code: string | undefined;
+    let retryAfter: number | undefined;
     try {
         const data = await r.json();
         if (typeof data?.mesaj === 'string') message = data.mesaj;
@@ -93,8 +94,9 @@ async function readError(r: Response): Promise<ApiError> {
             if (typeof first === 'string') message = first;
         }
         if (typeof data?.code === 'string') code = data.code;
+        if (typeof data?.retryAfterSeconds === 'number') retryAfter = data.retryAfterSeconds;
     } catch { /* gövde JSON değil */ }
-    return new ApiError(r.status, message, code);
+    return new ApiError(r.status, message, code, retryAfter);
 }
 
 // Yenileme: aynı anda birden fazla istek 401 alırsa sunucuya tek yenileme isteği gider.

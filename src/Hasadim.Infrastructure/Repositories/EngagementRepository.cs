@@ -15,7 +15,7 @@ public class EngagementRepository(SqlConnectionFactory factory) : IEngagementRep
     {
         NotificationKinds.Message => "NotifyMessages",
         NotificationKinds.OfferReceived or NotificationKinds.OfferAccepted or
-        NotificationKinds.OfferRejected or NotificationKinds.OfferWithdrawn => "NotifyOffers",
+        NotificationKinds.OfferRejected or NotificationKinds.OfferWithdrawn or NotificationKinds.Trade => "NotifyOffers",
         NotificationKinds.SavedSearch => "NotifySavedSearches",
         NotificationKinds.PriceDrop => "NotifyPriceDrops",
         _ => null
@@ -28,7 +28,9 @@ public class EngagementRepository(SqlConnectionFactory factory) : IEngagementRep
     private const string OfferColumns = """
         o.Id, o.ListingId, l.Baslik AS ListingTitle, l.ListingNumber, l.Kategori, l.Birim, l.KilogramFiyati AS ListingPrice,
         o.BuyerId, b.DisplayName AS BuyerName, o.SellerId, s.DisplayName AS SellerName,
-        o.Amount, o.Quantity, o.Note, o.Reply, CAST(o.Status AS int) AS Status, o.CreatedAt, o.RespondedAt
+        o.Amount, o.Quantity, o.Note, o.Reply, CAST(o.Status AS int) AS Status, o.CreatedAt, o.RespondedAt, o.CounterAmount,
+        CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.Reviews w WHERE w.SourceId = o.Id AND w.AuthorId = o.BuyerId) THEN 1 ELSE 0 END AS bit) AS BuyerReviewed,
+        CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.Reviews w WHERE w.SourceId = o.Id AND w.AuthorId = o.SellerId) THEN 1 ELSE 0 END AS bit) AS SellerReviewed
         FROM dbo.Offers o
         JOIN dbo.Listings l ON l.Id = o.ListingId
         JOIN dbo.Users b ON b.Id = o.BuyerId
@@ -64,7 +66,7 @@ public class EngagementRepository(SqlConnectionFactory factory) : IEngagementRep
         var filter = received ? "o.SellerId = @user" : "o.BuyerId = @user";
         var items = (await c.QueryAsync<OfferView>(new CommandDefinition(
             "SELECT " + OfferColumns + " WHERE " + filter +
-            " ORDER BY CASE WHEN o.Status = 0 THEN 0 ELSE 1 END, o.CreatedAt DESC, o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+            " ORDER BY CASE WHEN o.Status IN (0, 4) THEN 0 ELSE 1 END, o.CreatedAt DESC, o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
             new { user, skip = (page - 1) * PageSize, take = PageSize }, cancellationToken: ct))).ToList();
         foreach (var item in items) item.Sent = item.BuyerId == user;
         return items;
@@ -74,9 +76,19 @@ public class EngagementRepository(SqlConnectionFactory factory) : IEngagementRep
     {
         await using var c = await factory.Open(ct);
         return await c.ExecuteAsync(new CommandDefinition("""
-            UPDATE dbo.Offers SET Status = @next, Reply = COALESCE(@reply, Reply), RespondedAt = SYSUTCDATETIME()
+            UPDATE dbo.Offers SET Status = @next, Reply = COALESCE(@reply, Reply), RespondedAt = SYSUTCDATETIME(),
+                -- Karşı teklif kabul edilirse anlaşılan fiyat odur.
+                Amount = CASE WHEN @expected = 4 AND @next = 1 THEN CounterAmount ELSE Amount END
             WHERE Id = @id AND Status = @expected;
             """, new { id, expected = (byte)expected, next = (byte)next, reply }, cancellationToken: ct)) == 1;
+    }
+
+    public async Task<bool> CounterOffer(Guid id, decimal amount, string? reply, CancellationToken ct)
+    {
+        await using var c = await factory.Open(ct);
+        return await c.ExecuteAsync(new CommandDefinition(
+            "UPDATE dbo.Offers SET Status = 4, CounterAmount = @amount, Reply = @reply, RespondedAt = SYSUTCDATETIME() WHERE Id = @id AND Status = 0;",
+            new { id, amount, reply }, cancellationToken: ct)) == 1;
     }
 
     // ---- Bildirimler ----
@@ -166,7 +178,7 @@ public class EngagementRepository(SqlConnectionFactory factory) : IEngagementRep
         await using var c = await factory.Open(ct);
         return await c.QuerySingleAsync<NotificationCounts>(new CommandDefinition("""
             SELECT (SELECT COUNT(*) FROM dbo.Notifications WHERE UserId = @user AND ReadAt IS NULL) AS Unread,
-                   (SELECT COUNT(*) FROM dbo.Offers WHERE SellerId = @user AND Status = 0) AS PendingOffers;
+                   (SELECT COUNT(*) FROM dbo.Offers WHERE (SellerId = @user AND Status = 0) OR (BuyerId = @user AND Status = 4)) AS PendingOffers;
             """, new { user }, cancellationToken: ct));
     }
 
@@ -252,7 +264,7 @@ public class EngagementRepository(SqlConnectionFactory factory) : IEngagementRep
                 INSERT dbo.UserBlocks(BlockerId, BlockedId) VALUES(@user, @target);
             -- Engellenen üyenin bekleyen teklifleri kapanır (iki yönde).
             UPDATE dbo.Offers SET Status = 2, RespondedAt = SYSUTCDATETIME()
-            WHERE Status = 0 AND ((BuyerId = @target AND SellerId = @user) OR (BuyerId = @user AND SellerId = @target));
+            WHERE Status IN (0, 4) AND ((BuyerId = @target AND SellerId = @user) OR (BuyerId = @user AND SellerId = @target));
             """, new { user, target }, tx, cancellationToken: ct));
         tx.Commit();
     }

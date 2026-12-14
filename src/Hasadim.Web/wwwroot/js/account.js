@@ -54,6 +54,7 @@ async function api(path, data, retried = false) {
         await token();
         return api(path, data, true);
     }
+    if (!r.ok && body?.code === "locked") throw Object.assign(Error(body.mesaj), { retryAfter: body.retryAfterSeconds });
     if (!r.ok) throw Error(body?.mesaj || (body?.errors ? Object.values(body.errors).flat().join(" ")
         : r.status === 429 ? "Çok fazla deneme. Bir dakika sonra tekrar deneyin." : "İşlem tamamlanamadı."));
     return body;
@@ -70,6 +71,21 @@ function checkMatches(form) {
     }
 }
 
+// Geçici kilitte kalan süre geri sayar; başka bir hesapla giriş engellenmez.
+let lockTimer;
+function countdown(seconds) {
+    const end = Date.now() + seconds * 1000;
+    const show = () => {
+        const left = Math.ceil((end - Date.now()) / 1000);
+        if (left <= 0) { clearInterval(lockTimer); status("Süre doldu. Tekrar giriş yapabilirsin."); return; }
+        status("Çok fazla hatalı deneme yapıldı. " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " sonra tekrar dene veya şifreni yenile.", true);
+    };
+    clearInterval(lockTimer);
+    lockTimer = setInterval(show, 1000);
+    $("#accountStatus").setAttribute("aria-live", "off"); // ekran okuyucu her saniyeyi okumasın
+    show();
+}
+
 function bind(id, action) {
     const f = $("#" + id);
     if (!f) return;
@@ -78,11 +94,12 @@ function bind(id, action) {
         const b = f.querySelector('[type="submit"]') || f.querySelector("button");
         if (b.disabled) return;
         b.disabled = true;
+        clearInterval(lockTimer);
         status("");
         try {
             checkMatches(f);
             await action(Object.fromEntries(new FormData(f)), f);
-        } catch (e) { status(e.message || "Sunucuya ulaşılamadı.", true); }
+        } catch (e) { if (e.retryAfter) countdown(e.retryAfter); else status(e.message || "Sunucuya ulaşılamadı.", true); }
         finally { b.disabled = false; }
     });
 }

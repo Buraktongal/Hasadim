@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#1d4a33">
+    <title>Hesap doğrulama — Hasadım</title>
+    <script src="/js/theme.js"></script>
+    <script src="/js/yukleme.js"></script>
+    <script src="/js/insan-dogrulama.js"></script>
+    <link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/tema.css"><link rel="stylesheet" href="/css/yukleme.css">
+    <link rel="stylesheet" href="/css/market-header.css"><link rel="stylesheet" href="/css/messages.css"><link rel="stylesheet" href="/css/ticaret.css">
+    <link rel="stylesheet" href="/css/hesap.css"><link rel="stylesheet" href="/css/hesap-merkezi.css">
+    <link rel="stylesheet" href="/css/tema-koyu.css"><link rel="stylesheet" href="/css/talepler.css">
+    <script src="/js/i18n.js" defer></script>
+    <script src="/js/layout.js" defer></script>
+    <script src="/js/footer.js" defer></script>
+    <script src="/js/fruit-icons.js" defer></script>
+    <script src="/js/fruit-varieties.js" defer></script>
+    <script src="/js/product-catalog.js" defer></script>
+    <script src="/js/market-catalog.js" defer></script>
+    <script src="/js/confirm-dialog.js" defer></script>
+    <script src="/js/notification-bell.js" defer></script>
+    <script src="/js/site-header.js" defer></script>
+    <script src="/js/menu-settings.js" defer></script>
+    <script src="/js/hasadim-api.js" defer></script>
+    <script src="/js/account-nav.js" defer></script>
+    <script src="/js/dogrulama.js" defer></script>
+    <script src="/js/navigation.js" defer></script>
+</head>
+<body data-page="verification">
+<div id="siteLayout"></div>
+<main class="account-page">
+    <div class="account-layout">
+        <aside class="account-sidebar"><nav class="account-nav" data-account-nav aria-label="Hesabım menüsü"></nav></aside>
+        <div class="account-content">
+            <header class="account-head">
+                <p class="eyebrow">Hesabım</p>
+                <h1>Hesap doğrulama</h1>
+                <p>Vergi levhanı veya Çiftçi Kayıt Sistemi (ÇKS) belgeni yükle; kontrol edilince profilinde ve ilanlarında “Doğrulanmış” rozeti görünsün.</p>
+            </header>
+            <p id="centerStatus" role="status" aria-live="polite">Yükleniyor…</p>
+            <form id="verifyForm" class="center-card stack-form" hidden>
+                <label>Belge türü<select name="kind" data-native required><option value="VergiLevhasi">Vergi levhası</option><option value="CKS">ÇKS belgesi</option></select></label>
+                <label>Belgenin fotoğrafı (JPEG, PNG veya WebP, en fazla 6 MB)<input name="file" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+                <p class="muted">Belgedeki adın, profilindeki ad veya firma adıyla aynı olmalı. T.C. kimlik numaranı kapatabilirsin.</p>
+                <p class="muted">Belgeni yalnızca Hasadım yöneticileri görür ve karar verilince sunucudan silinir.</p>
+                <p class="form-error" role="alert"></p>
+                <button type="submit" class="primary">Belgeyi gönder</button>
+            </form>
+        </div>
+    </div>
+</main>
+<div id="siteFooter"></div>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

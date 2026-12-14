@@ -6,7 +6,7 @@ namespace Hasadim.Infrastructure.Repositories;
 
 public class MarketplaceRepository(SqlConnectionFactory factory) : IMarketplaceRepository
 {
-    const string ViewColumns = "l.*,COALESCE((SELECT s.ViewCount FROM dbo.ListingStatistics s WHERE s.ListingId=l.Id),0) AS ViewCount,(SELECT COUNT(*) FROM dbo.Favorites f WHERE f.ListingId=l.Id) AS FavoriteCount,COALESCE((SELECT p.ShowPhone FROM dbo.UserProfiles p WHERE p.UserId=l.OwnerId),CAST(1 AS bit)) AS ShowPhone,u.DisplayName AS OwnerName,CAST(CASE WHEN l.OwnerId=@user THEN 1 ELSE 0 END AS bit) AS IsMine,CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.Favorites f WHERE f.ListingId=l.Id AND f.UserId=@user) THEN 1 ELSE 0 END AS bit) AS Favorite";
+    const string ViewColumns = "l.*,COALESCE((SELECT s.ViewCount FROM dbo.ListingStatistics s WHERE s.ListingId=l.Id),0) AS ViewCount,(SELECT COUNT(*) FROM dbo.Favorites f WHERE f.ListingId=l.Id) AS FavoriteCount,COALESCE((SELECT p.ShowPhone FROM dbo.UserProfiles p WHERE p.UserId=l.OwnerId),CAST(1 AS bit)) AS ShowPhone,u.DisplayName AS OwnerName,CAST(CASE WHEN l.OwnerId=@user THEN 1 ELSE 0 END AS bit) AS IsMine,CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.Favorites f WHERE f.ListingId=l.Id AND f.UserId=@user) THEN 1 ELSE 0 END AS bit) AS Favorite,CAST(CASE WHEN l.FeaturedUntil>SYSUTCDATETIME() THEN 1 ELSE 0 END AS bit) AS Featured,CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.VerifiedUsers v WHERE v.UserId=l.OwnerId) THEN 1 ELSE 0 END AS bit) AS OwnerVerified,(SELECT g.Rating FROM dbo.UserRatings g WHERE g.UserId=l.OwnerId) AS OwnerRating";
     public async Task<Paged<ListingView>> Search(ListingQuery q, Guid? user, CancellationToken ct)
     {
         await using var c = await factory.Open(ct); var where = "l.IsDeleted=0";
@@ -48,7 +48,8 @@ public class MarketplaceRepository(SqlConnectionFactory factory) : IMarketplaceR
             "priceDesc" => "l.KilogramFiyati DESC,l.Id",
             "qtyDesc" => "l.MiktarKg DESC,l.Id",
             "qtyAsc" => "l.MiktarKg ASC,l.Id",
-            _ => "l.OlusturulmaTarihi DESC,l.Id"
+            // Öne çıkan ilanlar yalnızca herkese açık listenin varsayılan sıralamasında üsttedir.
+            _ => (q.Mine || q.History || q.Review ? "" : "CASE WHEN l.FeaturedUntil>SYSUTCDATETIME() THEN 0 ELSE 1 END,") + "l.OlusturulmaTarihi DESC,l.Id"
         };
         var args = new
         {
@@ -75,6 +76,14 @@ public class MarketplaceRepository(SqlConnectionFactory factory) : IMarketplaceR
         return new(items, total, q.Page, q.PageSize);
     }
     private sealed record CardPhotoRow(Guid ListingId, Guid Id);
+    // Öne çıkarma yönetici işlemidir; days=0 kaldırır.
+    public async Task<bool> Feature(Guid id, int days, CancellationToken ct)
+    {
+        await using var c = await factory.Open(ct);
+        return await c.ExecuteAsync(new CommandDefinition(
+            "UPDATE dbo.Listings SET FeaturedUntil = CASE WHEN @days > 0 THEN DATEADD(day, @days, SYSUTCDATETIME()) END WHERE Id = @id AND IsDeleted = 0;",
+            new { id, days }, cancellationToken: ct)) == 1;
+    }
     public async Task<Listing?> Find(Guid id, CancellationToken ct) { await using var c = await factory.Open(ct); return await c.QuerySingleOrDefaultAsync<Listing>(new CommandDefinition("SELECT * FROM dbo.Listings WHERE Id=@id", new { id }, cancellationToken: ct)); }
     public async Task<ListingView?> Detail(Guid id, Guid? user, CancellationToken ct) { await using var c = await factory.Open(ct); var item = await c.QuerySingleOrDefaultAsync<ListingView>(new CommandDefinition("SELECT " + ViewColumns + " FROM dbo.Listings l JOIN dbo.Users u ON u.Id=l.OwnerId WHERE l.Id=@id", new { id, user }, cancellationToken: ct)); if (item is not null) item.Photos = (await c.QueryAsync<ListingPhoto>(new CommandDefinition("SELECT Id,Url FROM dbo.ListingPhotos WHERE ListingId=@id ORDER BY SortOrder", new { id }, cancellationToken: ct))).ToList(); return item; }
     public async Task Create(

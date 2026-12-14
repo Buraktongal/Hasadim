@@ -38,6 +38,28 @@ public class OffersController(EngagementService service) : ControllerBase
         return Ok(new { mesaj = "Teklif reddedildi." });
     }
 
+    // Satıcının karşı teklifi ve alıcının buna yanıtı.
+    [HttpPost("{id:guid}/counter")]
+    public async Task<IActionResult> Counter(Guid id, OfferCounterRequest request, CancellationToken ct)
+    {
+        await service.CounterOffer(id, request, ct);
+        return Ok(new { mesaj = "Karşı teklifin alıcıya iletildi." });
+    }
+
+    [HttpPost("{id:guid}/counter/accept")]
+    public async Task<IActionResult> AcceptCounter(Guid id, CancellationToken ct)
+    {
+        await service.RespondCounter(id, true, ct);
+        return Ok(new { mesaj = "Karşı teklifi kabul ettin. Satıcıyla mesajlaşarak alışverişi tamamlayabilirsin." });
+    }
+
+    [HttpPost("{id:guid}/counter/reject")]
+    public async Task<IActionResult> RejectCounter(Guid id, CancellationToken ct)
+    {
+        await service.RespondCounter(id, false, ct);
+        return Ok(new { mesaj = "Karşı teklif kabul edilmedi; teklif kapandı." });
+    }
+
     [HttpPost("{id:guid}/withdraw")]
     public async Task<IActionResult> Withdraw(Guid id, CancellationToken ct)
     {

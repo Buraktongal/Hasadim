@@ -14,6 +14,7 @@ const icons = {
     shield: <><Path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><Path d="M8.5 12l2.5 2.5 4.5-5" /></>,
     search: <><Circle cx={11} cy={11} r={6.5} /><Path d="M16 16l4.5 4.5" /></>,
     filter: <Path d="M4 5h16l-6 7.5V19l-4 1.5v-8z" />,
+    truck: <><Path d="M2.5 6.5h11v9.5h-11zM13.5 10h4l4 3v3h-8" /><Circle cx={7} cy={17.5} r={2} /><Circle cx={17.5} cy={17.5} r={2} /></>,
     calendar: <><Rect x={3.5} y={5} width={17} height={15} rx={2} /><Path d="M3.5 10h17M8 3v4M16 3v4" /></>,
     tag: <><Path d="M3 12V4h8l9 9-8 8z" /><Circle cx={7.5} cy={8.5} r={1.3} /></>,
     ban: <><Circle cx={12} cy={12} r={8.5} /><Path d="M6 6l12 12" /></>,
