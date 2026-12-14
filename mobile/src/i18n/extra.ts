@@ -259,6 +259,8 @@ export const extraEn: Record<string, string> = {
     "İl ve ilçeyi seç.": "Choose the province and district.",
     "İlan": "Listing",
     "İlan No": "Listing No",
+    "İlan 30 gün daha yayında.": "Listing is live for 30 more days.",
+    "Yenile": "Renew",
     "İlan başlığı en az 5 karakter olmalı.": "The title must be at least 5 characters.",
     "İlan kalıcı olarak silinecek. Bu işlem geri alınamaz.": "The listing will be permanently deleted. This cannot be undone.",
     "İlan kaydedilemedi.": "The listing could not be saved.",

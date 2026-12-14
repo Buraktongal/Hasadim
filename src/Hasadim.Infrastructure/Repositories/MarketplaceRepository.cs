@@ -25,7 +25,7 @@ public class MarketplaceRepository(SqlConnectionFactory factory) : IMarketplaceR
       """;
         if (q.OwnerId.HasValue) where += " AND l.OwnerId=@owner";
         if (q.Favorites) where += " AND EXISTS(SELECT 1 FROM dbo.Favorites f WHERE f.ListingId=l.Id AND f.UserId=@user)";
-        if (!string.IsNullOrWhiteSpace(q.Q)) where += " AND (l.Baslik LIKE @term OR l.Cesit LIKE @term)";
+        if (!string.IsNullOrWhiteSpace(q.Q)) where += " AND (l.Baslik LIKE @term OR l.Cesit LIKE @term OR l.MeyveTuru LIKE @term)";
         if (!string.IsNullOrWhiteSpace(q.Kategori)) where += " AND l.Kategori=@category";
         if (!string.IsNullOrWhiteSpace(q.MeyveTuru)) where += " AND l.MeyveTuru=@fruit";
         if (!string.IsNullOrWhiteSpace(q.IslemTipi)) where += " AND l.IslemTipi=@deal";
@@ -481,7 +481,14 @@ public class MarketplaceRepository(SqlConnectionFactory factory) : IMarketplaceR
         return count;
     }
 
-    public async Task Delete(Guid id, CancellationToken ct) { await using var c = await factory.Open(ct); await c.ExecuteAsync(new CommandDefinition("UPDATE dbo.Listings SET IsDeleted=1,Active=0 WHERE Id=@id", new { id }, cancellationToken: ct)); }
+    public async Task<IReadOnlyList<string>> Delete(Guid id, CancellationToken ct)
+    {
+        await using var c = await factory.Open(ct);
+        using var tx = c.BeginTransaction();
+        var urls = (await c.QueryAsync<string>(new CommandDefinition(ListingPhotoCleanup.Sql("l.Id = @id"), new { id }, tx, cancellationToken: ct))).ToList();
+        tx.Commit();
+        return urls;
+    }
     public async Task SetPhoto(
         Guid id,
         string url,

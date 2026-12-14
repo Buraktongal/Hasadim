@@ -1,5 +1,5 @@
+using Hasadim.Api.Media;
 using Hasadim.Api.Security;
-using System.Text;
 using System.Text.Json;
 using Hasadim.Application;
 using Hasadim.Core;
@@ -171,7 +171,8 @@ public class ListingsController(
         Guid id,
         CancellationToken ct)
     {
-        await service.Delete(id, ct);
+        // Kayıt silindikten sonra fotoğraf dosyaları da diskten kaldırılır.
+        Cleanup((await service.Delete(id, ct)).Select(ExtractFileName));
 
         return NoContent();
     }
@@ -206,6 +207,23 @@ public class ListingsController(
         {
             id,
             mesaj = "İlan satıldı olarak işaretlendi."
+        });
+    }
+
+    // Süresi dolan ilanı aynı bilgi ve fotoğraflarla 30 gün daha yayına alır.
+    [Authorize]
+    [HttpPost("{id:guid}/renew")]
+    public async Task<IActionResult> Renew(
+        Guid id,
+        [FromBody] ListingWorkflowRequest request,
+        CancellationToken ct)
+    {
+        await service.Renew(id, request, ct);
+
+        return Ok(new
+        {
+            id,
+            mesaj = "İlan yeniden yayımlandı. 30 gün boyunca yayında kalacak."
         });
     }
 
@@ -373,7 +391,7 @@ public class ListingsController(
         return ImageFile(ExtractFileName(photo.Url));
     }
 
-    private static string ExtractFileName(string url)
+    internal static string ExtractFileName(string url)
     {
         return url.Split("file=").Last().Split('/').Last();
     }
@@ -411,24 +429,8 @@ public class ListingsController(
         return PhysicalFile(path, mime);
     }
 
-    private void Cleanup(IEnumerable<string> names)
-    {
-        foreach (var name in names)
-        {
-            try
-            {
-                System.IO.File.Delete(Path.Combine(Folder, name));
-            }
-            catch (IOException)
-            {
-                // Temizleme hatası asıl işlem hatasını örtmesin.
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // Temizleme hatası asıl işlem hatasını örtmesin.
-            }
-        }
-    }
+    private void Cleanup(IEnumerable<string> names) =>
+        Hasadim.Api.Hosting.StoragePaths.DeleteFiles(Folder, names);
 
     private async Task<List<string>> SaveFiles(
         List<IFormFile> files,
@@ -441,8 +443,6 @@ public class ListingsController(
                 "1–10 fotoğraf seçin."
             );
         }
-
-        Directory.CreateDirectory(Folder);
 
         var names = new List<string>();
 
@@ -458,33 +458,8 @@ public class ListingsController(
                     );
                 }
 
-                await using var input = file.OpenReadStream();
-
-                var header = new byte[12];
-
-                await input.ReadExactlyAsync(header, ct);
-
-                var extension = DetectExtension(header);
-
-                if (extension is null)
-                {
-                    throw new AppException(
-                        400,
-                        "JPG, PNG veya WebP fotoğraf seçin."
-                    );
-                }
-
-                // Kullanıcının gönderdiği dosya adı kullanılmaz.
-                var name = Guid.NewGuid().ToString("N") + extension;
-
-                names.Add(name);
-
-                var path = Path.Combine(Folder, name);
-
-                await using var output = System.IO.File.Create(path);
-
-                await output.WriteAsync(header, ct);
-                await input.CopyToAsync(output, ct);
+                // Yeniden kodlanır: EXIF/GPS bilgisi kaydedilmez, büyük fotoğraf küçültülür.
+                names.Add(await PhotoProcessor.Save(file, Folder, ct));
             }
 
             return names;
@@ -494,33 +469,5 @@ public class ListingsController(
             Cleanup(names);
             throw;
         }
-    }
-
-    private static string? DetectExtension(byte[] header)
-    {
-        if (header[0] == 255 &&
-            header[1] == 216 &&
-            header[2] == 255)
-        {
-            return ".jpg";
-        }
-
-        byte[] pngSignature =
-        [
-            137, 80, 78, 71, 13, 10, 26, 10
-        ];
-
-        if (header.AsSpan(0, 8).SequenceEqual(pngSignature))
-        {
-            return ".png";
-        }
-
-        if (Encoding.ASCII.GetString(header, 0, 4) == "RIFF" &&
-            Encoding.ASCII.GetString(header, 8, 4) == "WEBP")
-        {
-            return ".webp";
-        }
-
-        return null;
     }
 }

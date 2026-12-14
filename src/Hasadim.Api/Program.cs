@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Hasadim.Application;
+using Hasadim.Api.Media;
 using Hasadim.Api.Security;
 using Hasadim.DependencyInjection;
 using Hasadim.Infrastructure.Database;
@@ -75,11 +76,16 @@ builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = 429;
     o.AddPolicy("auth", c => RateLimitPartition.GetFixedWindowLimiter(c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    // Her sayfanın okuduğu oturum bilgisi: giriş denemesi sayılmaz, yalnızca genel sınıra tabidir.
+    o.AddPolicy("read", _ => RateLimitPartition.GetNoLimiter("read"));
     // Yönetim API: kullanıcı başına dakikada 120 istek (toplu veri çekmeyi sınırlar).
     // QR girişi: tarayıcı 2 dakika boyunca ~2 saniyede bir sorar.
     o.AddPolicy("qr", c => RateLimitPartition.GetFixedWindowLimiter(c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     o.AddPolicy("admin", c => RateLimitPartition.GetFixedWindowLimiter(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
-    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(c => RateLimitPartition.GetFixedWindowLimiter(c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = 180, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    // Fotoğraflar ayrı sayılır: tek sayfada onlarcası yüklenir, mobil operatörlerde de bir IP'yi çok kişi paylaşır.
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(c => PhotoRequests.IsPhoto(c.Request)
+        ? RateLimitPartition.GetFixedWindowLimiter("photo:" + (c.Connection.RemoteIpAddress?.ToString() ?? "unknown"), _ => new FixedWindowRateLimiterOptions { PermitLimit = 1500, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })
+        : RateLimitPartition.GetFixedWindowLimiter(c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = 180, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 var app = builder.Build();
 if (!app.Environment.IsDevelopment() && !args.Contains("--migrate") && !args.Contains("--bootstrap-admin") && string.IsNullOrWhiteSpace(builder.Configuration["Mail:Host"])) throw new InvalidOperationException("Production için SMTP ve e-posta doğrulaması gereklidir.");

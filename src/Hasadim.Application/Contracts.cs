@@ -390,7 +390,8 @@ public interface IMarketplaceRepository
         byte[] version,
         CancellationToken ct);
 
-    Task Delete(
+    // Silinen ilanın artık kullanılmayan fotoğraf adreslerini döndürür.
+    Task<IReadOnlyList<string>> Delete(
         Guid id,
         CancellationToken ct);
 

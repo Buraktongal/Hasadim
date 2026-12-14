@@ -88,7 +88,7 @@ window.HasadimEn = (() => {
         'Henüz geçmiş ilanın yok': 'No past listings yet', 'Süresi dolan ve satılan ilanların burada görünecek.': 'Your expired and sold listings will appear here.',
         'Favori ilanlarım': 'My favorite listings', 'Favorilere ekle / çıkar': 'Add to / remove from favorites', 'İlanı incele ↗': 'View listing ↗',
         'Arazi türü': 'Land type', 'Yayında': 'Live', 'Taslak': 'Draft', 'İncelemede': 'In review', 'Düzeltme bekliyor': 'Changes requested',
-        'Onaylı · Yayın bekliyor': 'Approved · Awaiting publication', 'Süresi doldu': 'Expired', 'Satıldı': 'Sold', 'Yönetim tarafından gizlendi': 'Hidden by moderators',
+        'Onaylı · Yayın bekliyor': 'Approved · Awaiting publication', 'Süresi doldu': 'Expired', '30 gün daha yayımla': 'Publish for 30 more days', 'Satıldı': 'Sold', 'Yönetim tarafından gizlendi': 'Hidden by moderators',
         'En düşük fiyat, en yüksek fiyattan büyük olamaz.': 'Minimum price cannot exceed maximum price.',
         'Aramayı kaydet': 'Save search', 'Kaydet ': 'Save', 'Bu aramaya bir ad ver. Uyan yeni ilan yayına girince haber vereceğiz.': 'Name this search. We will notify you when a matching listing goes live.',
         'Arama kaydedildi. Yeni ilanlar için bildirim alacaksın.': 'Search saved. You will be notified about new listings.', 'Arama adı en az 2 karakter olmalı.': 'The search name must be at least 2 characters.',

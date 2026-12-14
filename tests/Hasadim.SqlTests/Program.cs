@@ -101,6 +101,22 @@ try {
     await sql.ExecuteAsync("UPDATE dbo.Listings SET ExpiresAt=DATEADD(second,-1,SYSUTCDATETIME()) WHERE Id=@id", new { id });
     Check(!(await service.Search(new ListingQuery(), default)).Items.Any(x => x.Id == id), "SQL süresi dolan ilanı pazardan çıkarır");
     Check((await service.Search(new ListingQuery { History = true }, default)).Items.Single().Status == ListingStatus.Expired, "SQL geçmiş ilanı sahibine gösterir");
+    await service.Renew(id, new ListingWorkflowRequest { Version = (await repo.Find(id, default))!.Version }, default);
+    Check((await service.Search(new ListingQuery { Q = "elma" }, default)).Items.Any(x => x.Id == id), "SQL yenilenen ilan yeniden pazarda");
+    await sql.ExecuteAsync("UPDATE dbo.Listings SET Baslik=N'Başlıkta tür yok' WHERE Id=@id", new { id });
+    Check((await service.Search(new ListingQuery { Q = "elma" }, default)).Items.Any(x => x.Id == id), "Arama ürün türünü de kapsar");
+    var doomed = await service.Create(request, default, ["ortak.jpg", "tek.jpg"]);
+    var sibling = await service.Create(request, default, ["ortak.jpg"]);
+    Check((await service.Delete(doomed, default)).SequenceEqual(["tek.jpg"]), "Silinen ilanın yalnızca başka ilanda kullanılmayan fotoğrafı döner");
+    Check(await sql.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.ListingPhotos WHERE ListingId=@doomed", new { doomed }) == 0, "Silinen ilanın fotoğraf kayıtları kalmaz");
+    var leaving = Guid.NewGuid();
+    await sql.ExecuteAsync("INSERT dbo.Users(Id,UserName,NormalizedUserName,Email,NormalizedEmail,DisplayName) VALUES(@leaving,'leaving','LEAVING','leaving@example.test','LEAVING@EXAMPLE.TEST','Leaving'); INSERT dbo.UserProfiles(UserId,Phone) VALUES(@leaving,'05011111111');", new { leaving });
+    user.Id = leaving;
+    await service.Create(request, default, ["ayrilan.jpg"]);
+    user.Id = persisted.OwnerId;
+    Check((await new AccountDeletion(factory).Delete(leaving, default)).ListingUrls.SequenceEqual(["ayrilan.jpg"]), "Hesap silinince ilan fotoğrafları da döner");
+    Check((await repo.Find(sibling, default)) is { IsDeleted: false }, "Hesap silme başka üyenin ilanına dokunmaz");
+    await service.Delete(sibling, default);
     var registrations = new RegistrationStore(factory, new EphemeralDataProtectionProvider());
     AppUser NewUser(string email) => new() {
         UserName = email, NormalizedUserName = email.ToUpperInvariant(), Email = email,

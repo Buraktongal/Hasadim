@@ -38,7 +38,7 @@ async function token() {
     if (!r.ok) throw Error("Oturum başlatılamadı.");
     csrf = (await r.json()).token;
 }
-async function api(path, data) {
+async function api(path, data, retried = false) {
     const method = data === undefined ? "GET" : "POST";
     if (method === "POST" && !csrf) await token();
     const r = await fetch("/api/account/" + path, {
@@ -49,6 +49,11 @@ async function api(path, data) {
     const text = await r.text();
     let body;
     try { body = text ? JSON.parse(text) : null; } catch { }
+    // Sayfadaki başka bir betik (QR) aynı anda jeton aldıysa çerez değişmiş olabilir: yeni jetonla bir kez daha dene.
+    if (r.status === 400 && !retried && method === "POST" && body?.mesaj?.startsWith("Oturum doğrulanamadı")) {
+        await token();
+        return api(path, data, true);
+    }
     if (!r.ok) throw Error(body?.mesaj || (body?.errors ? Object.values(body.errors).flat().join(" ")
         : r.status === 429 ? "Çok fazla deneme. Bir dakika sonra tekrar deneyin." : "İşlem tamamlanamadı."));
     return body;

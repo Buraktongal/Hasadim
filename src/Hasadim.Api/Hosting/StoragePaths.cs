@@ -20,4 +20,16 @@ public static class StoragePaths
         Directory.CreateDirectory(path);
         return path;
     }
+
+    /// <summary>Dosyaları siler. Silinemeyen dosya asıl işlemi başarısız yapmaz; klasör dışına çıkan ad yok sayılır.</summary>
+    public static void DeleteFiles(string folder, IEnumerable<string> names)
+    {
+        foreach (var name in names)
+        {
+            if (string.IsNullOrWhiteSpace(name) || Path.GetFileName(name) != name) continue;
+            try { File.Delete(Path.Combine(folder, name)); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
 }

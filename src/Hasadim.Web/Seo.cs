@@ -63,7 +63,10 @@ static partial class Seo
             var price = D("kilogramFiyati"); var qty = D("miktarKg");
             var parts = new List<string>();
             if (product.Length > 0) parts.Add(product + (place.Length > 0 ? " · " + place : ""));
-            if (price > 0) parts.Add($"₺{Number(price)} / {birim}");
+            // Arazide fiyat toplamdır (kiralıkta yıllık kira); üründe birim fiyattır.
+            var land = S("kategori") == "Arazi";
+            if (birim == "m2") birim = "m²";
+            if (price > 0) parts.Add(land ? $"₺{Number(price)}" + (S("islemTipi") == "Kiralik" ? " / yıl" : "") : $"₺{Number(price)} / {birim}");
             if (qty > 0) parts.Add($"{Number(qty)} {birim} mevcut");
             description = Short(string.Join(" · ", parts) + ". " + S("aciklama"), 200);
             var photo = S("photoUrl");

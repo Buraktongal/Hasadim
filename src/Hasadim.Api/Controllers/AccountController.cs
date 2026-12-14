@@ -29,7 +29,7 @@ public class AccountController(UserManager<AppUser> users,SignInManager<AppUser>
  // Kullanıcının kendi işlemiyle güvenlik damgası değişince bu mobil cihazın anahtarı yeni damgaya taşınır.
  async Task RestampMobile(AppUser u){if(MobileTokenHandler.SessionOf(User) is Guid ms)await mobileTokens.Restamp(ms,await users.GetSecurityStampAsync(u),HttpContext.RequestAborted);}
 
- [Authorize,HttpGet("security")]
+ [Authorize,HttpGet("security"),EnableRateLimiting("read")]
  public async Task<IActionResult> Security(CancellationToken ct)
  {
   var u=await MeUser();
@@ -90,8 +90,9 @@ public class AccountController(UserManager<AppUser> users,SignInManager<AppUser>
    return BadRequest(new{mesaj="Şifre hatalı."});
   if(await users.IsInRoleAsync(u,"Admin")&&(await users.GetUsersInRoleAsync("Admin")).Count<=1)
    return BadRequest(new{mesaj="Son yönetici hesabı silinemez. Önce başka bir yönetici ekle."});
-  foreach(var photo in await deletion.Delete(u.Id,ct))
-   if(Path.GetFileName(photo)==photo){try{System.IO.File.Delete(Path.Combine(Hasadim.Api.Hosting.StoragePaths.Folder(config,env,"profiles"),photo));}catch(IOException){}}
+  var files=await deletion.Delete(u.Id,ct);
+  Hasadim.Api.Hosting.StoragePaths.DeleteFiles(Hasadim.Api.Hosting.StoragePaths.Folder(config,env,"profiles"),files.Profile);
+  Hasadim.Api.Hosting.StoragePaths.DeleteFiles(Hasadim.Api.Hosting.StoragePaths.Folder(config,env,"photos"),files.ListingUrls.Select(ListingsController.ExtractFileName));
   await signIn.SignOutAsync();
   return Ok(new{mesaj="Hesabın silindi. Hasadım'ı kullandığın için teşekkürler."});
  }
@@ -102,7 +103,7 @@ public class AccountController(UserManager<AppUser> users,SignInManager<AppUser>
  IActionResult SetupClosed()=>BadRequest(new{mesaj="İki adımlı doğrulama şu anda kullanıma kapalı."});
  IActionResult Errors(IdentityResult r)=>BadRequest(new{mesaj=string.Join(" ",r.Errors.Select(x=>x.Description))});
  async Task<AppUser> MeUser()=>await users.GetUserAsync(User)??throw new Hasadim.Application.AppException(401,"Giriş yapın.");
- [HttpGet("me")]
+ [HttpGet("me"),EnableRateLimiting("read")]
  public async Task<IActionResult> Me(){var u=await users.GetUserAsync(User);return Ok(u is null?null:new{u.Id,u.DisplayName,u.Email,u.TwoFactorEnabled,isAdmin=await users.IsInRoleAsync(u,"Admin"),hasPassword=await users.HasPasswordAsync(u)});}
  [HttpPost("register"),MobileEndpoint,RequireHuman("register")]
  public async Task<IActionResult> Register(RegisterRequest r,CancellationToken ct)
@@ -127,7 +128,7 @@ public class AccountController(UserManager<AppUser> users,SignInManager<AppUser>
   return Ok(new{mesaj="E-postan doğrulandı ve hesabın oluşturuldu. Giriş yapabilirsin."});
  }
  // Giriş ekranında hangi seçeneklerin gösterileceği (gizli bilgi içermez).
- [HttpGet("providers")]
+ [HttpGet("providers"),EnableRateLimiting("read")]
  public IActionResult Providers()=>Ok(new{
   google=new{enabled=external.Enabled("Google")&&external.WebClientId("Google") is not null,clientId=external.WebClientId("Google"),mobile=MobileAuthController.GoogleWebFlowEnabled(config,external)},
   apple=new{enabled=external.Enabled("Apple")&&external.WebClientId("Apple") is not null&&!string.IsNullOrWhiteSpace(config["Auth:Apple:RedirectUri"]),clientId=external.WebClientId("Apple"),redirectUri=config["Auth:Apple:RedirectUri"]},
@@ -271,7 +272,7 @@ public class AccountController(UserManager<AppUser> users,SignInManager<AppUser>
  [HttpPost("reset-password")]
  public async Task<IActionResult> Reset(ResetRequest r){var u=await users.FindByEmailAsync(r.Email.Trim());if(u is null)return BadRequest(new{mesaj="Bağlantı geçersiz."});var result=await users.ResetPasswordAsync(u,r.Token,r.Password);return result.Succeeded?Ok():Errors(result);}
  // İki adımlı doğrulama durumu ve kalan kurtarma kodu sayısı.
- [Authorize,HttpGet("2fa/status")]
+ [Authorize,HttpGet("2fa/status"),EnableRateLimiting("read")]
  public async Task<IActionResult> TwoFactorStatus(){var u=await MeUser();return Ok(new{enabled=u.TwoFactorEnabled,setupAvailable=TwoFactorSetupAvailable,recoveryCodesLeft=u.TwoFactorEnabled?await users.CountRecoveryCodesAsync(u):0});}
  // Kapatma şifre ister; anahtar sıfırlanır ve diğer oturumlar kapanır.
  [Authorize,HttpPost("2fa/disable")]

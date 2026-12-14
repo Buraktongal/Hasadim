@@ -83,6 +83,9 @@ export default function ListingDetail() {
         if (!await confirm.ask('İlanı sil', t('İlan kalıcı olarak silinecek. Bu işlem geri alınamaz.'), 'Sil', true)) return;
         try { await del('/api/meyve-ilanlari/' + x!.id); toast('İlan silindi.'); goBack(); } catch (e) { toast(e instanceof Error ? e.message : 'İlan silinemedi.'); }
     }
+    async function renew() {
+        try { await post('/api/meyve-ilanlari/' + x!.id + '/renew', { version: x!.version }); toast('İlan 30 gün daha yayında.'); void load(); } catch (e) { toast(e instanceof Error ? e.message : 'İşlem tamamlanamadı.'); }
+    }
     async function sold() {
         if (!await confirm.ask('Satıldı olarak işaretle', t('İlan yayından kalkacak ve geçmiş ilanlarına taşınacak.'), 'Satıldı')) return;
         try { await post('/api/meyve-ilanlari/' + x!.id + '/sold', { version: x!.version }); toast('İlan satıldı olarak işaretlendi.'); void load(); } catch (e) { toast(e instanceof Error ? e.message : 'İşlem tamamlanamadı.'); }
@@ -179,7 +182,8 @@ export default function ListingDetail() {
             {/* Alt eylem çubuğu */}
             <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 8, padding: 12, paddingBottom: 12 + insets.bottom, backgroundColor: c.panel, borderTopWidth: 1, borderColor: c.line }}>
                 {x.isMine ? <>
-                    <View style={{ flex: 1 }}><Button title="Düzenle" kind="secondary" onPress={() => router.push({ pathname: '/ilan-ver', params: { id: x.id } })} /></View>
+                    {x.status === 5 ? <View style={{ flex: 1 }}><Button title="Yenile" kind="accent" onPress={renew} /></View>
+                        : <View style={{ flex: 1 }}><Button title="Düzenle" kind="secondary" onPress={() => router.push({ pathname: '/ilan-ver', params: { id: x.id } })} /></View>}
                     {x.status === 4 ? <View style={{ flex: 1 }}><Button title="Satıldı" kind="secondary" onPress={sold} /></View> : null}
                     <View style={{ flex: 1 }}><Button title="Sil" kind="danger" onPress={remove} /></View>
                 </> : <>

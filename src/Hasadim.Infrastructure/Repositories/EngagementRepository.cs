@@ -136,7 +136,7 @@ public class EngagementRepository(SqlConnectionFactory factory) : IEngagementRep
                   AND (s.Ilce IS NULL OR s.Ilce = @Ilce)
                   AND (s.MinFiyat IS NULL OR @KilogramFiyati >= s.MinFiyat)
                   AND (s.MaxFiyat IS NULL OR @KilogramFiyati <= s.MaxFiyat)
-                  AND (s.Q IS NULL OR @Baslik LIKE N'%' + s.Q + N'%' OR @Cesit LIKE N'%' + s.Q + N'%')
+                  AND (s.Q IS NULL OR @Baslik LIKE N'%' + s.Q + N'%' OR @Cesit LIKE N'%' + s.Q + N'%' OR @MeyveTuru LIKE N'%' + s.Q + N'%')
                   AND NOT EXISTS(SELECT 1 FROM dbo.UserSettings u WHERE u.UserId = s.UserId AND u.NotifySavedSearches = 0)
                   AND NOT EXISTS(SELECT 1 FROM dbo.UserBlocks b WHERE b.BlockerId = s.UserId AND b.BlockedId = @owner)
                 GROUP BY s.UserId

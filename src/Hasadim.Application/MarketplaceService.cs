@@ -20,7 +20,10 @@ public class MarketplaceService(
         current.Id
         ?? throw new AppException(401, "Giriş yapın.");
 
-    private async Task SetProfilePhone(ListingRequest request, CancellationToken ct)
+    private async Task SetProfilePhone(ListingRequest request, CancellationToken ct) =>
+        request.Telefon = await ProfilePhone(ct);
+
+    private async Task<string> ProfilePhone(CancellationToken ct)
     {
         var profile = await profiles.Find(User, ct);
         var phone = profile?.Phone?.Trim() ?? "";
@@ -28,7 +31,7 @@ public class MarketplaceService(
             !System.Text.RegularExpressions.Regex.IsMatch(phone, @"\A[+0-9 ()-]{10,25}\z") ||
             phone.Count(char.IsAsciiDigit) < 10)
             throw new AppException(400, "İlan vermeden önce Profilim → Bilgilerimi düzenle bölümünden geçerli telefon numaranı kaydet.");
-        request.Telefon = phone;
+        return phone;
     }
 
     private static bool IsPublic(
@@ -433,12 +436,12 @@ public class MarketplaceService(
         await repo.SetCover(id, photoId, ct);
     }
 
-    public async Task Delete(
+    public async Task<IReadOnlyList<string>> Delete(
         Guid id,
         CancellationToken ct)
     {
         await Own(id, ct);
-        await repo.Delete(id, ct);
+        return await repo.Delete(id, ct);
     }
 
     // Eski istemciler için gönderim adresi korunur; kontroller sonrası otomatik yayınlar.
@@ -539,6 +542,24 @@ public class MarketplaceService(
         EnsureVersion(listing, request.Version);
 
         Apply(() => listing.MarkAsSold());
+
+        await Save(listing, request.Version, ct);
+    }
+
+    // Süresi dolan ilanı sahibi 30 gün daha yayımlar; telefon güncel profilden alınır.
+    public async Task Renew(
+        Guid id,
+        ListingWorkflowRequest request,
+        CancellationToken ct)
+    {
+        var listing = await Own(id, ct);
+
+        ValidateRequest(request);
+        EnsureVersion(listing, request.Version);
+
+        var phone = await ProfilePhone(ct);
+
+        Apply(() => listing.Renew(phone));
 
         await Save(listing, request.Version, ct);
     }

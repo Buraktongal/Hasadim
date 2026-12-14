@@ -11,18 +11,11 @@ public class ProfilesController(ProfileService service,IWebHostEnvironment env,I
  [HttpGet("{id:guid}")]public async Task<IActionResult> Public(Guid id,CancellationToken ct)=>Ok(await service.Public(id,ct));
  string Folder=>Hasadim.Api.Hosting.StoragePaths.Folder(config,env,"profiles");
  void Remove(string? name){if(name is null||Path.GetFileName(name)!=name)return;try{System.IO.File.Delete(Path.Combine(Folder,name));}catch(IOException){}}
- // Fotoğraf dosyası yalnızca imzasına (JPG/PNG/WebP) bakılarak kabul edilir; dosya adı sunucuda üretilir.
+ // Fotoğraf yeniden kodlanarak kaydedilir (EXIF/GPS silinir); dosya adı sunucuda üretilir.
  async Task<(string? name,IActionResult? error)> Save(IFormFile file,int max,CancellationToken ct)
  {
   if(file.Length<12||file.Length>max)return(null,BadRequest(new{mesaj=$"Fotoğraf en fazla {max/1000000} MB olmalıdır."}));
-  await using var input=file.OpenReadStream();var head=new byte[12];await input.ReadExactlyAsync(head,ct);string? ext=null;
-  if(head[0]==255&&head[1]==216&&head[2]==255)ext=".jpg";
-  if(head.AsSpan(0,8).SequenceEqual(new byte[]{137,80,78,71,13,10,26,10}))ext=".png";
-  if(System.Text.Encoding.ASCII.GetString(head,0,4)=="RIFF"&&System.Text.Encoding.ASCII.GetString(head,8,4)=="WEBP")ext=".webp";
-  if(ext is null)return(null,BadRequest(new{mesaj="JPG, PNG veya WebP seçin."}));
-  Directory.CreateDirectory(Folder);var name=Guid.NewGuid().ToString("N")+ext;var path=Path.Combine(Folder,name);
-  await using(var output=System.IO.File.Create(path)){await output.WriteAsync(head,ct);await input.CopyToAsync(output,ct);}
-  return(name,null);
+  return(await Hasadim.Api.Media.PhotoProcessor.Save(file,Folder,ct),null);
  }
  [Authorize,HttpPost("me/photo"),RequestSizeLimit(4000000)]
  public async Task<IActionResult> Upload(IFormFile file,CancellationToken ct)

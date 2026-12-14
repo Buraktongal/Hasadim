@@ -1,5 +1,6 @@
 using Dapper;
 using Hasadim.Infrastructure.Database;
+using Hasadim.Infrastructure.Repositories;
 
 namespace Hasadim.Infrastructure.Identity;
 
@@ -7,19 +8,22 @@ namespace Hasadim.Infrastructure.Identity;
 // anonim olarak kalır; böylece karşı tarafın mesaj ve teklif geçmişi bozulmaz.
 // Silinen hesapla tekrar giriş yapılamaz (e-posta, şifre, telefon ve bağlı
 // Google/Apple hesapları kaldırılır; güvenlik damgası yenilenir).
+public sealed record DeletedFiles(IReadOnlyList<string> Profile, IReadOnlyList<string> ListingUrls);
+
 public class AccountDeletion(SqlConnectionFactory factory)
 {
-    // Silinen profil ve kapak fotoğraflarının dosya adlarını döndürür (dosyaları çağıran siler).
-    public async Task<IReadOnlyList<string>> Delete(Guid user, CancellationToken ct)
+    // Silinen profil/kapak dosya adlarını ve ilan fotoğrafı adreslerini döndürür (dosyaları çağıran siler).
+    public async Task<DeletedFiles> Delete(Guid user, CancellationToken ct)
     {
         await using var c = await factory.Open(ct);
         using var tx = c.BeginTransaction();
         var files = (await c.QueryAsync<(string? Photo, string? Cover)>(new CommandDefinition(
             "SELECT PhotoFile, CoverFile FROM dbo.UserProfiles WHERE UserId = @user;", new { user }, tx, cancellationToken: ct)))
             .SelectMany(x => new[] { x.Photo, x.Cover }).OfType<string>().ToList();
+        var listingUrls = (await c.QueryAsync<string>(new CommandDefinition(
+            ListingPhotoCleanup.Sql("l.OwnerId = @user"), new { user }, tx, cancellationToken: ct, commandTimeout: 60))).ToList();
         var anonymous = "silinmis-" + user.ToString("N");
         await c.ExecuteAsync(new CommandDefinition("""
-            UPDATE dbo.Listings SET IsDeleted = 1, Active = 0 WHERE OwnerId = @user AND IsDeleted = 0;
             UPDATE dbo.Offers SET Status = 3, RespondedAt = SYSUTCDATETIME() WHERE Status = 0 AND (BuyerId = @user OR SellerId = @user);
             DELETE dbo.Favorites WHERE UserId = @user;
             DELETE dbo.SavedSearches WHERE UserId = @user;
@@ -48,6 +52,6 @@ public class AccountDeletion(SqlConnectionFactory factory)
             WHERE Id = @user AND DeletedAt IS NULL;
             """, new { user, anonymous, email = anonymous + "@silindi.invalid" }, tx, cancellationToken: ct, commandTimeout: 60));
         tx.Commit();
-        return files;
+        return new(files, listingUrls);
     }
 }

@@ -302,6 +302,22 @@ public class Listing
         ReviewNote = note.Trim();
     }
 
+    // Yalnızca süresi dolan ilan yenilenir; satılan veya yönetimin gizlediği ilan yenilenemez.
+    public void Renew(string phone)
+    {
+        EnsureNotDeleted();
+        var now = DateTime.UtcNow;
+        if (Hidden || !(Status == ListingStatus.Expired || (Status == ListingStatus.Published && ExpiresAt <= now)))
+            throw new InvalidOperationException("Yalnızca süresi dolan ilan yeniden yayımlanabilir.");
+
+        Telefon = phone.Trim();
+        ValidateData(Snapshot());
+        Status = ListingStatus.Published;
+        Active = true;
+        PublishedAt = now;
+        ExpiresAt = now.AddDays(30);
+    }
+
     public void MarkAsSold()
     {
         EnsureNotDeleted();

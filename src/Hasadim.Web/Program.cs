@@ -70,7 +70,8 @@ app.MapMethods("/api/{**path}",["GET","POST","PUT","DELETE"],async(HttpContext c
 });
 // Arama motorları: robots.txt ve tüm yayındaki ilanları içeren site haritası. Sunucu izleme: /health (API'yi de yoklar).
 app.MapGet("/robots.txt",(HttpContext c)=>Results.Text(Seo.Robots(c),"text/plain; charset=utf-8"));
-app.MapGet("/sitemap.xml",async(HttpContext c)=>Results.Text(await Seo.Sitemap(c),"application/xml; charset=utf-8"));
+// Dönüş tipi açık yazılmalı: yoksa ASP.NET bunu RequestDelegate sayar ve yanıtı boş gönderir.
+app.MapGet("/sitemap.xml",async Task<IResult>(HttpContext c)=>Results.Text(await Seo.Sitemap(c),"application/xml; charset=utf-8"));
 app.MapGet("/health",async(IHttpClientFactory clients,CancellationToken ct)=>
 {
  try{using var r=await clients.CreateClient("api").GetAsync("/api/health",ct);return r.IsSuccessStatusCode?Results.Ok(new{status="ok",api="ok"}):Results.Json(new{status="degraded",api=(int)r.StatusCode},statusCode:503);}
@@ -158,8 +159,8 @@ static class StaticAssets
   {
    var html=await File.ReadAllTextAsync(full,c.RequestAborted);
    html=assetRef.Replace(html,m=>{var h=Hash(root,m.Groups["p"].Value);return h is null?m.Value:m.Groups["a"].Value+m.Groups["p"].Value+"?v="+h+m.Groups["b"].Value;});
-   var body=System.Text.Encoding.UTF8.GetBytes(html);
-   page=(time,"\""+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(body))[..16]+"\"",body);
+   var encoded=System.Text.Encoding.UTF8.GetBytes(html);
+   page=(time,"\""+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(encoded))[..16]+"\"",encoded);
    pages[full]=page;
   }
   // Sayfadaki dosyalardan biri değişmiş olabilir: önbellekteki sayfa bu dosyaların özetleriyle yeniden doğrulanır.

@@ -31,6 +31,24 @@
         if (x.status !== 4 && x.status !== 5 && x.expiresAt) box.append(el('p', 'Son yayın bitişi: ' + displayDate(x.expiresAt)));
         if (x.status === 5)
             box.append(el('p', 'Yayın süresi doldu. İlanın Geçmiş ilanlar bölümünde saklanıyor.'));
+        if (x.status === 5 && x.isMine && !x.hidden) {
+            const error = el('p', '', 'form-error');
+            error.setAttribute('role', 'alert');
+            const renew = button('30 gün daha yayımla', 'primary', async () => {
+                if (renew.disabled) return;
+                renew.disabled = true;
+                error.textContent = '';
+                try {
+                    await api('/api/meyve-ilanlari/' + x.id + '/renew', 'POST', { version: x.version });
+                } catch (failure) {
+                    error.textContent = failure.message;
+                    renew.disabled = false;
+                    return;
+                }
+                openDetail(x.id);
+            });
+            box.append(renew, error);
+        }
         parent.append(box);
     }
 
